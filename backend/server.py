@@ -74,6 +74,9 @@ class PublicRequestGuardMiddleware:
         # signature is a PNG of at most about 600 kB as base64.
         ("POST", re.compile(r"^/api/portal/unterlagen/[a-z0-9-]{1,64}/bestaetigen$"), (10, 60 * 60, 4 * 1024)),
         ("POST", re.compile(r"^/api/portal/unterlagen/[a-z0-9-]{1,64}/unterschreiben$"), (10, 60 * 60, 1024 * 1024)),
+        # Offers (#189): each yes or no is a signature or refusal in Dolibarr
+        # and a mail to the owner; the same rule as the documents above.
+        ("POST", re.compile(r"^/api/portal/offers/\d{1,10}/answer$"), (10, 60 * 60, 8 * 1024)),
     )
 
     def __init__(self, application):
