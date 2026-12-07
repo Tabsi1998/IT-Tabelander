@@ -38,7 +38,7 @@ export default function Contact({ tab, onTab, preset }) {
           <aside aria-label="Direkter Kontakt" className="flex flex-col gap-[18px] rounded-2xl bg-navy p-6 text-on-navy md:p-7">
             {company?.email && (
               <div>
-                <a href={`mailto:${company.email}`} className="break-all text-lg font-bold text-on-navy no-underline">{company.email}</a>
+                <a href={`mailto:${company.email}`} className="link-on-navy break-all text-lg font-bold text-on-navy no-underline">{company.email}</a>
                 <div className="text-[15px] text-on-navy-muted">Antwort meist am selben Tag</div>
               </div>
             )}
