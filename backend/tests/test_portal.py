@@ -8,6 +8,7 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
+import server
 from app import dolibarr, mail_layout, mailer, portal
 from app.models import SettingsInput, check_iban
 
@@ -442,6 +443,36 @@ def test_an_answered_or_expired_offer_cannot_be_answered_again(monkeypatch):
                                                                           "fin_validite": yesterday}))
     with pytest.raises(portal.PortalError):
         asyncio.run(portal.answer(_session(7), 31, accept=True, name="Max"))
+
+
+def test_answering_offers_is_limited_like_the_other_answers():
+    """Each answer is a signature or a refusal in Dolibarr and a mail to the owner (#189)."""
+    async def run(path, times, length=0):
+        async def application(_scope, receive, send):
+            await receive()
+            await send({"type": "http.response.start", "status": 200, "headers": []})
+            await send({"type": "http.response.body", "body": b""})
+
+        guard = server.PublicRequestGuardMiddleware(application)
+        statuses = []
+        for number in range(times):
+            sent = []
+            scope = {"type": "http", "method": "POST", "path": path.format(number + 1),
+                     "headers": [(b"content-length", str(length).encode())], "client": ("192.0.2.40", 1)}
+
+            async def receive():
+                return {"type": "http.request", "body": b"", "more_body": False}
+
+            async def send(message, sent=sent):
+                sent.append(message)
+
+            await guard(scope, receive, send)
+            statuses.append(sent[0]["status"])
+        return statuses
+
+    # One counter for every offer: another number opens no new allowance.
+    assert asyncio.run(run("/api/portal/offers/{}/answer", 12)) == [200] * 10 + [429, 429]
+    assert asyncio.run(run("/api/portal/offers/{}/answer", 1, length=64 * 1024)) == [413]
 
 
 # ------------------------------------------------------------ payment (#66)
