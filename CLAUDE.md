@@ -73,6 +73,13 @@ Ports stay unique: API 18011, MongoDB 27018, Dolibarr 18031, Mailpit 18131
 3010, production 8001; module check Dolibarr 18033, Mailpit 18133; the
 module's own `dev_dolibarr.py` 18051/18151.
 
+A worktree gets a slot of its own (#151): the main checkout keeps slot 0 and
+the ports above, a worktree takes slot 1-49 from a hash of its folder name
+and adds 200 per slot to every check port; container names become
+`it-tabelander-s<slot>-…`. So two worktrees can run `integration` or
+`dolibarr` at the same time. `LOCAL_CHECK_SLOT=<0-49>` picks one by hand; the
+repository step `slots` prints the slot in use.
+
 ## Code map
 
 - `backend/app/`: `dolibarr.py` (client), `handover.py` (queue to Dolibarr),
