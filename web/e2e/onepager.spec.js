@@ -116,3 +116,23 @@ test("an unknown address shows the error page", async ({ page }) => {
   await page.getByRole("link", { name: "Zur Startseite" }).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("IT-Technik, die");
 });
+
+test("footer and contact link the profiles of the company in a new tab (#192)", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  for (const area of [page.locator("footer"), page.locator("#kontakt aside")]) {
+    const list = area.getByRole("list", { name: "IT-Tabelander im Netz" });
+    await list.scrollIntoViewIfNeeded();
+    for (const [label, href] of [["Instagram", "https://www.instagram.com/it.tabelander"],
+      ["Facebook", "https://www.facebook.com/ittabelander"], ["LinkedIn", "https://www.linkedin.com/company/it-tabelander"],
+      ["Google", "https://g.page/r/bewerten"]]) {
+      const link = list.getByRole("link", { name: `IT-Tabelander auf ${label}` });
+      await expect(link).toHaveAttribute("href", href);
+      await expect(link).toHaveAttribute("target", "_blank");
+      await expect(link).toHaveAttribute("rel", /noopener/);
+      const box = await link.boundingBox();
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+  }
+});

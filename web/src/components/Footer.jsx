@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { ContactLink } from "../lib/contact.jsx";
 import { telHref, useSite } from "../lib/site.jsx";
 import Logo from "./Logo.jsx";
+import SocialLinks from "./SocialLinks.jsx";
 
 export default function Footer({ onHome = true }) {
   const { company, settings } = useSite();
@@ -29,6 +30,7 @@ export default function Footer({ onHome = true }) {
             {company?.email && <a href={`mailto:${company.email}`} className="link-on-navy flex min-h-[44px] items-center text-on-navy no-underline md:min-h-0 md:text-on-navy-muted">{company.email}</a>}
             {company?.phone && <a href={telHref(company.phone)} className="link-on-navy flex min-h-[44px] items-center text-on-navy no-underline md:min-h-0 md:text-on-navy-muted">{company.phone}</a>}
             <span>{place}</span>
+            <SocialLinks className="mt-2" />
           </div>
           <nav aria-label="Für Kunden" className="flex flex-col gap-0 text-base md:gap-2.5 md:text-[15px]">
             <b className="mb-1.5 text-on-navy">Für Kunden</b>
