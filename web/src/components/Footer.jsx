@@ -8,10 +8,10 @@ export default function Footer({ onHome = true }) {
   const name = company?.name || "IT-Tabelander";
   const place = [company?.town, "Tirol"].filter(Boolean).join(" · ");
   const customerLink = (tab, label) => (onHome
-    ? <ContactLink tab={tab} className="flex min-h-[44px] items-center text-on-navy-muted no-underline md:min-h-0">{label}</ContactLink>
-    : <Link to="/#kontakt" className="flex min-h-[44px] items-center text-on-navy-muted no-underline md:min-h-0">{label}</Link>);
+    ? <ContactLink tab={tab} className="link-on-navy flex min-h-[44px] items-center text-on-navy-muted no-underline md:min-h-0">{label}</ContactLink>
+    : <Link to="/#kontakt" className="link-on-navy flex min-h-[44px] items-center text-on-navy-muted no-underline md:min-h-0">{label}</Link>);
   const legal = (kind, label) => (
-    <Link to={`/rechtliches/${kind}`} className="flex min-h-[44px] items-center text-on-navy-muted no-underline md:min-h-0">{label}</Link>
+    <Link to={`/rechtliches/${kind}`} className="link-on-navy flex min-h-[44px] items-center text-on-navy-muted no-underline md:min-h-0">{label}</Link>
   );
 
   return (
@@ -26,15 +26,15 @@ export default function Footer({ onHome = true }) {
           </div>
           <div className="flex flex-col gap-1 text-base md:gap-2.5 md:text-[15px]">
             <b className="mb-1.5 text-on-navy">Kontakt</b>
-            {company?.email && <a href={`mailto:${company.email}`} className="flex min-h-[44px] items-center text-on-navy no-underline md:min-h-0 md:text-on-navy-muted">{company.email}</a>}
-            {company?.phone && <a href={telHref(company.phone)} className="flex min-h-[44px] items-center text-on-navy no-underline md:min-h-0 md:text-on-navy-muted">{company.phone}</a>}
+            {company?.email && <a href={`mailto:${company.email}`} className="link-on-navy flex min-h-[44px] items-center text-on-navy no-underline md:min-h-0 md:text-on-navy-muted">{company.email}</a>}
+            {company?.phone && <a href={telHref(company.phone)} className="link-on-navy flex min-h-[44px] items-center text-on-navy no-underline md:min-h-0 md:text-on-navy-muted">{company.phone}</a>}
             <span>{place}</span>
           </div>
           <nav aria-label="Für Kunden" className="flex flex-col gap-0 text-base md:gap-2.5 md:text-[15px]">
             <b className="mb-1.5 text-on-navy">Für Kunden</b>
             {customerLink("anfrage", "Anfrage starten")}
             {settings.portal_enabled && (
-              <Link to="/kundenbereich" className="flex min-h-[44px] items-center text-on-navy-muted no-underline md:min-h-0">Kundenbereich</Link>
+              <Link to="/kundenbereich" className="link-on-navy flex min-h-[44px] items-center text-on-navy-muted no-underline md:min-h-0">Kundenbereich</Link>
             )}
           </nav>
           <nav aria-label="Rechtliches" className="flex flex-col gap-0 text-base md:gap-2.5 md:text-[15px]">
@@ -43,7 +43,7 @@ export default function Footer({ onHome = true }) {
             {legal("datenschutz", "Datenschutz")}
             {legal("nutzungsbedingungen", "Nutzungsbedingungen")}
             {/* Easy to find, as § 13a FAGG asks (#142). */}
-            <Link to="/rechtliches/widerruf#vertrag-widerrufen" className="flex min-h-[44px] items-center text-on-navy-muted no-underline md:min-h-0">Vertrag widerrufen</Link>
+            <Link to="/rechtliches/widerruf#vertrag-widerrufen" className="link-on-navy flex min-h-[44px] items-center text-on-navy-muted no-underline md:min-h-0">Vertrag widerrufen</Link>
           </nav>
         </div>
         <div className="flex flex-col gap-1 border-t border-navy-line pt-5 text-sm text-on-navy-muted md:flex-row md:justify-between">

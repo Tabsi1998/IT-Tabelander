@@ -100,6 +100,11 @@
   .btn-primary:hover {
     @apply text-on-accent brightness-105;
   }
+  /* Links on navy: the orange hover of a:hover has 2.5:1 there; white with an
+     underline keeps 4.5:1 in light and dark (#150). */
+  .link-on-navy:hover {
+    @apply text-on-navy underline;
+  }
   .btn-outline {
     @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-ink bg-transparent px-6 font-semibold text-ink no-underline;
   }

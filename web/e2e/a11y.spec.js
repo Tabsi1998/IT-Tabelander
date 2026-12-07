@@ -44,6 +44,28 @@ for (const scheme of ["light", "dark"]) {
   }
 }
 
+for (const scheme of ["light", "dark"]) {
+  test(`links on navy keep their contrast under the mouse, ${scheme === "light" ? "hell" : "dunkel"} (#150)`, async ({ page }) => {
+    test.slow();
+    await page.emulateMedia({ colorScheme: scheme });
+    await open(page, "/", "IT-Technik, die");
+    const links = page.locator("footer a, #kontakt aside a");
+    const count = await links.count();
+    expect(count).toBeGreaterThan(4);
+    for (let index = 0; index < count; index += 1) {
+      const link = links.nth(index);
+      await link.scrollIntoViewIfNeeded();
+      await link.hover();
+      // axe on the hovered link alone: the whole footer per link is too slow.
+      await link.evaluate((node) => node.setAttribute("data-hovered", ""));
+      const result = await new AxeBuilder({ page }).include("[data-hovered]").withRules(["color-contrast"]).analyze();
+      await link.evaluate((node) => node.removeAttribute("data-hovered"));
+      expect(result.violations.flatMap((item) => item.nodes.map((node) => node.target.join(" "))),
+        await link.textContent()).toEqual([]);
+    }
+  });
+}
+
 test("the forms are accessible in every step (#55)", async ({ page }) => {
   await open(page, "/?kontakt=anfrage", "IT-Technik, die");
   const contact = page.locator("#kontakt");
