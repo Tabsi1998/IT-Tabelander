@@ -1,3 +1,4 @@
+import SocialLinks from "../components/SocialLinks.jsx";
 import Tabs from "../components/Tabs.jsx";
 import InquiryForm from "../forms/InquiryForm.jsx";
 import MessageForm from "../forms/MessageForm.jsx";
@@ -59,6 +60,7 @@ export default function Contact({ tab, onTab, preset }) {
                 </dl>
               </div>
             )}
+            <SocialLinks className="border-t border-navy-line pt-4" />
           </aside>
         </div>
       </div>

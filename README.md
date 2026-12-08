@@ -478,7 +478,10 @@ Alles, was die Website über die Firma sagt, pflegst du in Dolibarr:
   Firmenname, Firmenadresse, Postleitzahl, Stadt, Telefon, E-Mail, Internet,
   „Name(n) des/der Manager“, „Gegenstand des Unternehmens“, Umsatzsteuer-ID,
   Steuernummer, Gerichtsstand (Firmenbuchgericht), Firmenbuchnummer und die
-  sozialen Netzwerke. Daraus baut die Website das Impressum.
+  sozialen Netzwerke. Daraus baut die Website das Impressum. Instagram,
+  Facebook und LinkedIn erscheinen als Symbole im Seitenfuß und im
+  Kontaktbereich, zusammen mit dem Google-Profil aus Admin → Technik; nur
+  volle Adressen mit `https://`, ein leeres Feld fehlt einfach.
 - **Öffnungszeiten** im Reiter **Öffnungszeiten** derselben Seite.
 - **Wissensbasis** mit drei Kategorien (unter **Kategorien**, Typ
   Wissensbasis). Die Kategorie entscheidet, was ein Artikel ist – nie sein

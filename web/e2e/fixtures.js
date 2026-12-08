@@ -3,6 +3,8 @@ import { test as base, expect } from "@playwright/test";
 export const COMPANY = {
   name: "IT-Tabelander", managers: "Fabian Tabelander", address: "Teststraße 1", zip: "6410", town: "Telfs",
   country_code: "AT", phone: "+43 676 0000000", email: "office@example.at",
+  socialnetworks: { instagram: "https://www.instagram.com/it.tabelander", facebook: "https://www.facebook.com/ittabelander",
+    linkedin: "https://www.linkedin.com/company/it-tabelander" },
 };
 
 export const SERVICES = [

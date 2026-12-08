@@ -32,3 +32,28 @@ export function TraceUnderline() {
 export function DownloadIcon({ size = 20 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" strokeWidth="2.2" {...base}><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" /></svg>;
 }
+
+// The profiles of #192, drawn as line icons like the others.
+export function InstagramIcon({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" strokeWidth="2" {...base}>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17.2 6.8h.01" />
+    </svg>
+  );
+}
+
+export function FacebookIcon({ size = 20 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" strokeWidth="2" {...base}><path d="M15.5 3.5h-2.2a3.8 3.8 0 0 0-3.8 3.8v13.2M7 10.5h8" /></svg>;
+}
+
+export function LinkedInIcon({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" strokeWidth="2" {...base}>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="3" /><path d="M8 10.5V16.5M8 7.5h.01M12 16.5v-6M12 13a2.5 2.5 0 0 1 5 0v3.5" />
+    </svg>
+  );
+}
+
+export function GoogleIcon({ size = 20 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" strokeWidth="2.2" {...base}><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 12H12.5" /></svg>;
+}
