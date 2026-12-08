@@ -91,6 +91,36 @@ TLS = STATE / "tls"
 # read thousands of third-party files as if they were the project's own.
 CACHE = Path.home() / ".local-ci" / ROOT.name
 
+# One slot per working copy (#151): two worktrees checked at the same time
+# would otherwise share container names and ports and tear down each other's
+# containers. The main checkout keeps slot 0, today's names and ports; a
+# worktree takes 1-49 from a hash of its folder name. LOCAL_CHECK_SLOT=<0-49>
+# picks one by hand, e.g. when two folder names happen to meet.
+SLOTS = 50
+PORT_STRIDE = 200  # every base port below has its own remainder modulo 200
+
+
+def worktree_slot(name: str, main: bool, chosen: str | None = None) -> int:
+    if chosen not in (None, ""):
+        if not chosen.isdigit() or int(chosen) >= SLOTS:
+            raise SystemExit(f"LOCAL_CHECK_SLOT must be a number from 0 to {SLOTS - 1}")
+        return int(chosen)
+    if main:
+        return 0
+    return 1 + int(hashlib.sha256(name.encode("utf-8")).hexdigest()[:8], 16) % (SLOTS - 1)
+
+
+def slot_name(base: str, slot: int) -> str:
+    """it-tabelander-dolibarr stays as it is in slot 0, it-tabelander-s7-dolibarr in slot 7."""
+    return base if slot == 0 else base.replace("it-tabelander-", f"it-tabelander-s{slot}-", 1)
+
+
+def slot_port(base: int, slot: int) -> int:
+    return base + slot * PORT_STRIDE
+
+
+SLOT = worktree_slot(ROOT.name, (ROOT / ".git").is_dir(), os.environ.get("LOCAL_CHECK_SLOT"))
+
 # Both ends of the supported Python range, because a server may run either.
 PYTHON_VERSIONS = ("3.11", "3.14")
 INTEGRATION_PYTHON = "3.14"
@@ -121,21 +151,21 @@ DOLIBARR_IMAGE = f"local-ci/dolibarr:{DOLIBARR_VERSION}"
 DOLIBARR_BUILD = f"https://github.com/Dolibarr/dolibarr-docker.git#{DOLIBARR_RELEASES[DOLIBARR_VERSION]}"
 DOLIBARR_MARIADB_IMAGE = "mariadb:11.4.13"
 DOLIBARR_MAILPIT_IMAGE = "axllent/mailpit:v1.31.1"
-DOLIBARR_WEB_PORT = 18031
-DOLIBARR_MAIL_PORT = 18131
-DOLIBARR_SMTP_PORT = 18125  # Mailpit's SMTP, for the website's own mail (#38)
-DOLIBARR_SITE_PORT = 18013
+DOLIBARR_WEB_PORT = slot_port(18031, SLOT)
+DOLIBARR_MAIL_PORT = slot_port(18131, SLOT)
+DOLIBARR_SMTP_PORT = slot_port(18125, SLOT)  # Mailpit's SMTP, for the website's own mail (#38)
+DOLIBARR_SITE_PORT = slot_port(18013, SLOT)
 DOLIBARR_SITE_URL = f"https://127.0.0.1:{DOLIBARR_SITE_PORT}"
 DOLIBARR_SITE_DB = "it_tabelander_dolibarr_test"
-DOLIBARR_PREFIX = "it-tabelander-dolibarr"
+DOLIBARR_PREFIX = slot_name("it-tabelander-dolibarr", SLOT)
 DOLIBARR_FIXTURES = "/opt/it-tabelander-fixtures"
-WEB_E2E_PORT = 18015  # vite preview of the built new website
+WEB_E2E_PORT = slot_port(18015, SLOT)  # vite preview of the built new website
 
 # Ports of their own, so this repository can be checked while another one is.
-API_PORT = 18011
+API_PORT = slot_port(18011, SLOT)
 BASE_URL = f"https://127.0.0.1:{API_PORT}"
-MONGO_PORT = 27018
-MONGO_CONTAINER = "it-tabelander-local-check-mongo"
+MONGO_PORT = slot_port(27018, SLOT)
+MONGO_CONTAINER = slot_name("it-tabelander-local-check-mongo", SLOT)
 # conftest.py refuses a database whose name does not contain "test".
 INTEGRATION_DB = "it_tabelander_local_check_test"
 
@@ -931,7 +961,29 @@ def repository_steps() -> list:
         Step("repository", "gitleaks-history", "Gitleaks over the history", gitleaks_history),
         Step("repository", "gitleaks-worktree", "Gitleaks over uncommitted and new files",
              gitleaks_worktree),
+        Step("repository", "slots", "Worktrees get container names and ports of their own", worktree_slots),
     ]
+
+
+def worktree_slots(_context: Context) -> str:
+    """Two worktrees never share a container or a port; the main checkout keeps today's (#151)."""
+    bases = (18011, 18013, 18015, 18031, 18033, 18125, 18131, 18133, 27018)
+    if len({base % PORT_STRIDE for base in bases}) != len(bases):
+        raise StepFailed("two base ports share a remainder modulo PORT_STRIDE, so two slots could meet: "
+                         "pick base ports or a stride that keep the remainders apart")
+    if worktree_slot("IT-Tabelander", True) != 0 or slot_name("it-tabelander-x", 0) != "it-tabelander-x":
+        raise StepFailed("the main checkout no longer keeps slot 0 and today's names: fix worktree_slot()")
+    first = worktree_slot("IT-Tabelander-142-widerruf", False)
+    second = worktree_slot("IT-Tabelander-146-unterlagen", False)
+    if not (0 < first < SLOTS and 0 < second < SLOTS) or first == second:
+        raise StepFailed(f"two worktrees got slots {first} and {second}: fix worktree_slot()")
+    used = [{slot_port(base, slot) for base in bases} for slot in range(SLOTS)]
+    if sum(len(ports) for ports in used) != len(set().union(*used)):
+        raise StepFailed("two slots share a port: fix slot_port() or PORT_STRIDE")
+    names = {slot_name("it-tabelander-local-check-mongo", slot) for slot in range(SLOTS)}
+    if len(names) != SLOTS or worktree_slot("x", False, "7") != 7:
+        raise StepFailed("slots share a container name or LOCAL_CHECK_SLOT is ignored: fix slot_name()")
+    return f"this copy uses slot {SLOT}: API {API_PORT}, MongoDB {MONGO_PORT}, Dolibarr {DOLIBARR_WEB_PORT}"
 
 
 # ------------------------------------------------------------------- backend
@@ -1405,9 +1457,9 @@ def dolibarr_steps() -> list:
 # into .local-testing so committed files under docs/ never change.
 MODULE_DIR = ROOT / "dolibarr" / "ittabelanderpdf"
 MODULE_STATE = STATE / "dolibarr-modul"
-MODULE_PREFIX = "it-tabelander-modul"
-MODULE_PORT = 18033
-MODULE_MAIL_PORT = 18133
+MODULE_PREFIX = slot_name("it-tabelander-modul", SLOT)
+MODULE_PORT = slot_port(18033, SLOT)
+MODULE_MAIL_PORT = slot_port(18133, SLOT)
 MODULE_WATCHED = ("dolibarr/",)
 WINGET_PHP = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Packages"
 
@@ -1612,7 +1664,7 @@ def extra_steps() -> list:
 
 # -------------------------------------------------------------------- deploy
 
-DEPLOY_CONTAINER = "it-tabelander-local-check-deploy"
+DEPLOY_CONTAINER = slot_name("it-tabelander-local-check-deploy", SLOT)
 DEPLOY_SOURCES = ROOT / "scripts" / "deploy-test"
 DEPLOY_STATE = STATE / "deploy"
 DEPLOY_WATCHED = ("start.sh", "stop.sh", "update.sh", "deploy.config", ".env.example",
