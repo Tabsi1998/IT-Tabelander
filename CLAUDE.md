@@ -7,9 +7,13 @@ alone closes nothing).
 
 ## Local checks are the gate
 
-There is no GitHub workflow (the repository is public but all rights reserved,
-see `LICENSE`; no CI by choice); GitHub only sends
-Dependabot alerts. Before every push:
+GitHub runs `.github/workflows/check.yml` on PRs and `main` (#197): one job
+per group (repository, backend, integration, web; extra without blocking),
+each calling `scripts/local_check.py --only <group>`. dolibarr, dolibarr-modul
+and deploy stay local. History: the first CI was removed on 2026-09-27 (#83)
+because the repository was private and GitHub billing blocked every job; the
+repository is public now. The local check stays the gate before every push;
+GitHub sends Dependabot alerts as well. Before every push:
 
 ```bash
 python scripts/local_check.py                  # everything but extra

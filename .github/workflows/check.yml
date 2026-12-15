@@ -1,0 +1,54 @@
+name: Check
+
+# The same steps as `python scripts/local_check.py`, one job per group.
+# Part 1 (#197): the light groups. Dolibarr, module and deploy stay local.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.group }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # extra is a ratchet over OSV: new advisories must not block unrelated PRs.
+    continue-on-error: ${{ matrix.group == 'extra' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [repository, backend, integration, web, extra]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: |
+            3.11
+            3.14
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install gitleaks
+        if: matrix.group == 'repository'
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz | tar -xz gitleaks
+          sudo install gitleaks /usr/local/bin/
+      - name: Local check
+        run: python3 scripts/local_check.py --only ${{ matrix.group }}
+      - name: Logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ matrix.group }}
+          path: .local-testing/
+          retention-days: 7
