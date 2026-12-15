@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from .. import dolibarr, handover
+from .. import dolibarr, handover, website_estimate
 from ..db import get_db, now_utc, serialize, to_oid
 from ..website import seo_data
 from ..models import ContactInput, InquiryInput
@@ -158,6 +158,12 @@ async def create_inquiry(payload: InquiryInput):
     if existing:
         return _duplicate_or_conflict(existing, payload_hash)
 
+    if payload.website is not None:
+        data["website_estimate"] = await _website_estimate(payload.website)
+        if not data.get("topic"):
+            estimate = data["website_estimate"]
+            data["topic"] = f"{estimate['kind']}, {estimate['pages']} " + ("Seite" if estimate["pages"] == 1 else "Seiten")
+
     attachment_claim = secrets.token_urlsafe(24)
     data["attachments"], attachment_object_ids = await _claim_attachments(
         db, data.get("attachment_ids") or [], request_id, attachment_claim,
@@ -190,6 +196,19 @@ async def create_inquiry(payload: InquiryInput):
             # metadata could not be finalized in the same moment.
             logger.exception("Could not link inquiry attachments: %s", exc)
     return await _hand_over(db, data)
+
+
+async def _website_estimate(answers) -> dict:
+    """The range of the cost estimator, computed here with the current prices,
+    never taken from the browser (#200)."""
+    config = await website_estimate.load()
+    if not website_estimate.public(config)["enabled"]:
+        raise HTTPException(status_code=400, detail="Der Kosten-Schätzer ist gerade nicht verfügbar. "
+                                                    "Schreib mir gern eine Nachricht.")
+    try:
+        return website_estimate.estimate(config, answers)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
 
 
 def _new_record(payload_hash: str, timestamp) -> dict:

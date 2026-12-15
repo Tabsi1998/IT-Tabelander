@@ -15,6 +15,7 @@ from urllib.parse import quote
 
 import httpx
 
+from . import website_estimate
 from .db import get_db, now_utc
 
 logger = logging.getLogger("dolibarr")
@@ -150,6 +151,7 @@ REQUEST_TYPE_LABELS = {
     "controller_custom": "Controller-Umbau",
     "consulting": "Beratung",
     "other": "Sonstige Anfrage",
+    "website": "Website",
     "contact": "Kontaktnachricht",
 }
 
@@ -642,6 +644,7 @@ TICKET_TYPE_CODES = {
     "controller_custom": "REQUEST",
     "consulting": "COM",
     "other": "OTHER",
+    "website": "COM",
     "contact": "COM",
 }
 
@@ -788,7 +791,11 @@ def format_inquiry_message(inquiry: dict) -> str:
         ("Budget", inquiry.get("budget")),
         ("Zeitrahmen", inquiry.get("timeframe")),
     ]
+    if inquiry.get("website_estimate"):
+        lines.extend(website_estimate.ticket_lines(inquiry["website_estimate"]))
     head = [f"{label}: {value}" for label, value in lines if value]
+    if inquiry.get("website_estimate"):
+        head.append("Die Schätzung ist unverbindlich; das Angebot folgt nach einem Gespräch.")
     return "\n".join([*head, "", "Beschreibung:", str(inquiry.get("description") or "–")])
 
 

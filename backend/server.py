@@ -22,7 +22,7 @@ from app.seed import run_all_seeds  # noqa: E402
 from app.routers import (auth, dashboard, dolibarr_router,  # noqa: E402
                          faqs, gallery, media, portal as portal_router, repairs,
                          review_invites as review_invites_router, reviews, services, settings, site,
-                         withdrawals as withdrawals_router)
+                         website_estimate as website_estimate_router, withdrawals as withdrawals_router)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("it-tabelander")
@@ -340,7 +340,7 @@ app.add_middleware(SecurityHeadersMiddleware)
 
 for r in (auth, services, faqs, reviews, settings, repairs,
           media, dolibarr_router, dashboard, site, gallery, review_invites_router, portal_router,
-          withdrawals_router):
+          withdrawals_router, website_estimate_router):
     app.include_router(r.router)
 
 READ_METHODS = ["GET", "HEAD"]

@@ -1,3 +1,5 @@
+import { ESTIMATOR } from "./fixtures.js";
+
 // An admin API for the browser tests that remembers what the page saves.
 export function adminState(overrides = {}) {
   return {
@@ -62,6 +64,8 @@ export function adminState(overrides = {}) {
         "Nutzungsbedingungen: 2 Stellen noch zu ergänzen"],
       error: null,
     },
+    // The cost estimator as shipped: placeholders, switched off (#200).
+    estimator: { ...ESTIMATOR, max_pages: undefined, enabled: false, confirmed: false },
     sent: [],
     refreshes: 0,
     ...overrides,
@@ -116,6 +120,14 @@ export async function mockAdmin(page, state = adminState()) {
       });
     }
     if (path === "/admin/settings" && method === "GET") return json(route, state.settings);
+    if (path === "/admin/website-estimate" && method === "GET") return json(route, state.estimator);
+    if (path === "/admin/website-estimate" && method === "PUT") {
+      if (body.enabled && !body.confirmed) {
+        return json(route, { detail: [{ loc: ["body"], msg: "Value error, Erst die Preise prüfen und bestätigen, dann einschalten." }] }, 422);
+      }
+      state.estimator = { ...body, updated_at: "2026-12-15T10:00:00+00:00" };
+      return json(route, state.estimator);
+    }
     if (path === "/admin/settings" && method === "PUT") {
       if (body.google_review_url && !body.google_review_url.startsWith("https://")) {
         return json(route, { detail: [{ loc: ["body", "google_review_url"], msg: "Value error, Der Link zum Google-Profil muss eine vollständige https-Adresse sein" }] }, 422);
