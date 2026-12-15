@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Every check of IT-Tabelander, on this computer. This is the gate.
 
-The repository is private and GitHub Actions would cost minutes, so GitHub runs
-no workflow. It only warns about packages with known vulnerabilities
-(Dependabot alerts), which OSV in the extra group checks here as well.
+GitHub runs the light groups again (.github/workflows/check.yml, #197), each
+through this script. dolibarr, dolibarr-modul and deploy run only here.
 
 Groups:
     repository   every shell script parses, no CRLF stored, whitespace across
