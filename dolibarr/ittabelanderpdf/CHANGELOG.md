@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.1.0] - 2026-12-15
+
+### Monthly report for maintenance customers (#199, first part)
+
+- New PDF "Monatsbericht" in the Werkbank design, one sheet per customer and month: at a glance (availability, number of updates, backups checked and fine, requests done), updates, backups checked (fine or failed with a note), availability (measured, outages with their duration, target 99 % without guarantee), requests done (number, subject, date) and three notes (maintenance window Tuesday 21–23, the backup stays with the customer or the provider, questions). Sie or Du from the customer's "Anrede per Du"; empty sections say so; long reports flow onto further pages.
+- Built from a plain array (`WerkbankReport`, `WerkbankBuilderReport`), so the source of the data can change without touching the layout. For now only test data.
+- Setup tab "Monatsbericht": choose a customer (or the sample customer "Muster GmbH") and a month, the preview opens as PDF with the watermark "Testdaten". Name, customer code and Sie/Du come from Dolibarr. Nothing is filed with the customer and nothing is sent.
+- New test stage `monatsbericht` (`tests/report.php`), samples `docs/beispiele/monatsbericht-*.pdf`.
+
 ## [2.0.1] - 2026-11-27
 
 Fixes from going through 2.0.0 in production (#190).

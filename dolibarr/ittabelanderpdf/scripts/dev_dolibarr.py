@@ -20,7 +20,8 @@ the IT-Tabelander repository; run this from that folder.
     python scripts/dev_dolibarr.py sign       signatures on the device and sending (tests/sign.php), signing page
     python scripts/dev_dolibarr.py docs       documents per customer (tests/docs.php), tab, cards, widget, rules
     python scripts/dev_dolibarr.py kundenbereich the customer area's documents over the REST API (tests/portal_docs.php)
-    python scripts/dev_dolibarr.py all        up, install, fixtures, pdf, mails, rollout, ui, tickets, unterlagen, qs, sign, docs, ..., kundenbereich
+    python scripts/dev_dolibarr.py monatsbericht monthly report for maintenance customers (tests/report.php), setup tab, preview
+    python scripts/dev_dolibarr.py all        up, install, fixtures, pdf, mails, rollout, ui, tickets, unterlagen, qs, sign, docs, ..., kundenbereich, monatsbericht
     python scripts/dev_dolibarr.py down       remove containers, volumes and network
 
 Standard library only. Passwords are new on every start; the local test
@@ -1416,19 +1417,67 @@ def kundenbereich() -> None:
     print(f"{len(checks)} customer area checks passed")
 
 
+def monatsbericht() -> None:
+    """Monthly report for maintenance customers (tests/report.php), then the setup tab and its preview in the browser.
+
+    Test data inside the month, Sie and Du from the customer, an empty month,
+    the sample customer only in memory, many entries over pages. The tab
+    opens the preview as PDF, for a chosen customer too; an unknown customer
+    is refused. Nothing is filed or sent.
+    """
+    result = php("run", script="report.php")
+    checks = [dict(entry, page="php") for entry in result["checks"]]
+    EXAMPLES.mkdir(parents=True, exist_ok=True)
+    for name in ("monatsbericht-sie.pdf", "monatsbericht-du.pdf", "monatsbericht-leer.pdf"):
+        docker("cp", f"{WEB}:/tmp/ittpdf-out/{name}", str(EXAMPLES / name))
+    opener = browser()
+
+    def get(path: str) -> tuple:
+        try:
+            answer = opener.open(f"{URL}{path}", timeout=120)
+            return answer.status, answer.headers.get("Content-Type", ""), answer.read()
+        except urllib.error.HTTPError as error:
+            return error.code, "", b""
+
+    def check(name: str, ok: bool, detail: str = "") -> None:
+        checks.append({"page": "web", "check": name, "ok": bool(ok), "detail": detail})
+
+    page = "/custom/ittabelanderpdf/admin/monatsbericht.php"
+    status, _, body = get(page)
+    html = unescape(body.decode("utf-8", "replace"))
+    token = re.search(r'name="token" value="([^"]+)"><input type="hidden" name="action" value="preview">', html)
+    check("setup tab Monatsbericht with customer, month and year", status == 200 and bool(token) and 'name="socid"' in html
+          and 'name="month"' in html and 'name="year"' in html and "Vorschau mit Testdaten" in html and "dropdown-holder" not in html, str(status))
+    status, _, body = get("/custom/ittabelanderpdf/admin/help.php")
+    check("the tab is in the setup head and in the help", status == 200 and body.decode("utf-8", "replace").count("admin/monatsbericht.php") >= 2 and "Monatsbericht für Wartungskunden" in unescape(body.decode("utf-8", "replace")))
+    query = f"{page}?token={token.group(1) if token else ''}&action=preview&month=11&year=2026"
+    status, kind, body = get(query)
+    check("preview with the sample customer is a PDF", status == 200 and kind.startswith("application/pdf") and body.startswith(b"%PDF-"), f"{status} {kind}")
+    status, kind, body = get(f"{query}&socid={result['private']}")
+    check("preview for a customer from Dolibarr is a PDF", status == 200 and kind.startswith("application/pdf") and body.startswith(b"%PDF-"), f"{status} {kind}")
+    status, kind, body = get(f"{query}&socid=999999")
+    check("an unknown customer is refused", not kind.startswith("application/pdf") and (status == 403 or "Zugriff verweigert" in body.decode("utf-8", "replace")), f"{status} {kind}")
+
+    print(json.dumps(checks, indent=2, ensure_ascii=False))
+    failed = [entry for entry in checks if not entry["ok"]]
+    if failed:
+        raise SystemExit(f"monatsbericht check failed: {', '.join(entry['check'] for entry in failed)}")
+    print(f"{len(checks)} monthly report checks passed")
+
+
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):  # a Windows console is cp1252
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")
     steps = {"up": up, "install": install, "fixtures": fixtures, "pdf": pdf, "mails": mails, "rollout": rollout, "ui": ui,
-             "tickets": tickets, "unterlagen": unterlagen, "qs": qs, "sign": sign, "docs": docs, "gen": gen, "preise": preise, "versand": versand, "editor": editor, "agenda": agenda, "erinnerung": erinnerung, "betrieb": betrieb, "kundenbereich": kundenbereich, "down": down}
+             "tickets": tickets, "unterlagen": unterlagen, "qs": qs, "sign": sign, "docs": docs, "gen": gen, "preise": preise, "versand": versand, "editor": editor, "agenda": agenda, "erinnerung": erinnerung, "betrieb": betrieb, "kundenbereich": kundenbereich, "monatsbericht": monatsbericht, "down": down}
     wanted = sys.argv[1:] or ["all"]
     if wanted[0] == "pdf" and len(wanted) == 2:
         pdf(wanted[1])
         return 0
     for step in wanted:
         if step == "all":
-            for name in ("up", "install", "fixtures", "pdf", "mails", "rollout", "ui", "tickets", "unterlagen", "qs", "sign", "docs", "gen", "preise", "versand", "editor", "agenda", "erinnerung", "betrieb", "kundenbereich"):
+            for name in ("up", "install", "fixtures", "pdf", "mails", "rollout", "ui", "tickets", "unterlagen", "qs", "sign", "docs", "gen", "preise", "versand", "editor", "agenda", "erinnerung", "betrieb", "kundenbereich", "monatsbericht"):
                 steps[name]()
         elif step in steps:
             steps[step]()

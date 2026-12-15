@@ -44,6 +44,7 @@ $topics = array(
 	'followup' => DOL_URL_ROOT.'/index.php?mainmenu=home',
 	'qs' => DOL_URL_ROOT.'/fichinter/list.php',
 	'intake' => DOL_URL_ROOT.'/ticket/list.php',
+	'report' => dol_buildpath('/ittabelanderpdf/admin/monatsbericht.php', 1),
 	'pricelist' => dol_buildpath('/ittabelanderpdf/admin/setup.php', 1).'#pricelist',
 	'mails' => DOL_URL_ROOT.'/admin/mails_templates.php',
 	'check' => dol_buildpath('/ittabelanderpdf/admin/check.php', 1),

@@ -1628,6 +1628,8 @@ def module_steps() -> list:
              module_stage("betrieb", 1800), ("erinnerung",)),
         Step(group, "kundenbereich", "Customer area documents over the REST API: list, PDF, confirm, sign",
              module_stage("kundenbereich", 1800), ("betrieb",)),
+        Step(group, "monatsbericht", "Monthly report for maintenance customers: test data, Sie/Du, preview in the setup",
+             module_stage("monatsbericht", 1800), ("kundenbereich",)),
     ]
 
 
