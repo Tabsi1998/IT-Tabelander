@@ -941,7 +941,8 @@ yarn test:e2e     # Playwright in 390, 768, 1280 und 1440 px, mit Barrierefreihe
 
 Sie ist ein One-Pager nach Design A: Leistungen als Tabs, Ablauf, „Aus der
 Werkstatt“ (nur mit Fotos sichtbar), Bewertungen (nur mit echten Bewertungen
-sichtbar), Über mich und der Kontaktbereich mit den Tabs Nachricht und
+sichtbar), Referenzen (eigene Projekte, Texte in
+`web/src/content/references.js`), Über mich und der Kontaktbereich mit den Tabs Nachricht und
 Anfrage. Eigene Seiten gibt es nur für Rechtliches. Schriften liegen im
 Projekt; die Seite lädt nichts von fremden Servern. Hell und dunkel folgen der
 Systemeinstellung. Den Stand einer Anfrage zeigt der Kundenbereich; der Link
