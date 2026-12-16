@@ -5,6 +5,7 @@ test("the built page carries its text without JavaScript (#44)", async ({ reques
   expect(html).toContain("IT-Technik, die");
   expect(html).toContain("Was ich für dich mache");
   expect(html).toContain("Von der Anfrage bis zur Abholung");
+  expect(html).toContain("Eigene Projekte");
   expect(html).toContain("Wie kann ich helfen?");
   expect(html).not.toContain("fonts.googleapis.com");
   const legal = await (await request.get("/rechtliches/datenschutz/")).text();
@@ -17,7 +18,7 @@ test("one-pager with all sections, own fonts, no foreign requests (#45, #46)", a
   page.on("request", (request) => { if (/\.woff2?$/.test(request.url())) fonts.push(request.url()); });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("IT-Technik, die");
-  for (const title of ["Was ich für dich mache", "Von der Anfrage bis zur Abholung", "Zuletzt gemacht", "Was Kunden sagen",
+  for (const title of ["Was ich für dich mache", "Von der Anfrage bis zur Abholung", "Zuletzt gemacht", "Was Kunden sagen", "Eigene Projekte",
     "Jemand, der Hardware wirklich versteht", "Wie kann ich helfen?"]) {
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
   }

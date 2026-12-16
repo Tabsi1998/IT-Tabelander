@@ -10,6 +10,7 @@ import Contact, { CONTACT_TABS } from "../sections/Contact.jsx";
 import Faq from "../sections/Faq.jsx";
 import Hero from "../sections/Hero.jsx";
 import Process from "../sections/Process.jsx";
+import References from "../sections/References.jsx";
 import Reviews from "../sections/Reviews.jsx";
 import Services from "../sections/Services.jsx";
 import WebsiteEstimate from "../sections/WebsiteEstimate.jsx";
@@ -56,6 +57,7 @@ export default function Home() {
     { key: "ablauf", label: "Ablauf" },
     ...(galleryItems.length ? [{ key: "werkstatt", label: "Werkstatt" }] : []),
     ...(reviewCount ? [{ key: "bewertungen", label: "Bewertungen" }] : []),
+    { key: "referenzen", label: "Referenzen" },
     { key: "ueber", label: "Über mich" },
     ...(faqItems.length ? [{ key: "fragen", label: "Fragen" }] : []),
     { key: "kontakt", label: "Kontakt" },
@@ -74,6 +76,7 @@ export default function Home() {
         <Process />
         <Workshop items={galleryItems} />
         <Reviews data={reviews.data} googleUrl={settings.google_review_url} />
+        <References />
         <About />
         <Faq items={faqItems} />
         <Contact tab={tab} onTab={setTab} preset={preset} />
