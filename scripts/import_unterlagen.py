@@ -22,6 +22,10 @@ creates a missing category if the API user may.
     DOLIBARR_URL=https://erp.example.com DOLIBARR_API_KEY=... \\
         python scripts/import_unterlagen.py --dry-run
     python scripts/import_unterlagen.py --offene-punkte
+    python scripts/import_unterlagen.py --hole-entwuerfe preisliste   # read only: draft from Dolibarr into the file
+
+A draft edited in Dolibarr must come back with --hole-entwuerfe before the
+next import, or the import puts the old text of the file over it (#206).
 
 Standard library only, so it runs on any Python 3.10+ without a venv.
 """
@@ -334,6 +338,42 @@ def run_module(api: Dolibarr, documents: list[Document], dry_run: bool, out=None
     return 1 if errors else 0
 
 
+def fetch_drafts(api: Dolibarr, documents: list[Document], slugs: list[str], dry_run: bool, out=None) -> int:
+    """The other way round, read only (#206): the drafts of these documents from Dolibarr into their files.
+
+    Only the text after the head comment and the title in it change; Dolibarr gets nothing but GET.
+    """
+    out = out or sys.stdout
+    print(f"Dolibarr: {api.base} → docs/unterlagen (nur lesen)" + ("  (Probelauf, es wird nichts geschrieben)" if dry_run else ""), file=out)
+    drafts = {str(item.get("slug") or ""): item for item in api.request("GET", "ittabelanderpdf/unterlagen-entwuerfe") or []}
+    by_slug = {document.slug: document for document in documents}
+    errors = 0
+    for slug in slugs:
+        document, draft = by_slug.get(slug), drafts.get(slug)
+        if document is None or draft is None:
+            errors += 1
+            print(f"FEHLER {slug}: " + ("keine Datei in docs/unterlagen" if document is None else "kein Entwurf in Dolibarr"), file=out)
+            continue
+        title, body = str(draft.get("title") or "").strip(), str(draft.get("text") or "").strip()
+        if _same(title, document.title) and _same(body, document.body):
+            print(f"{slug}: unverändert", file=out)
+            continue
+        text = document.path.read_text(encoding="utf-8")
+        head = META.match(text).group(0)
+        if title and title != document.title:
+            head = re.sub(r"^(\s*Titel:).*$", lambda match: f"{match.group(1)} {title}", head, count=1, flags=re.M)
+        if not dry_run:
+            document.path.write_text(f"{head}\n{body}\n", encoding="utf-8")
+            try:
+                parse_document(document.path)
+            except DocumentError as exc:
+                errors += 1
+                print(f"FEHLER {exc} (Datei ist geschrieben, bitte nacharbeiten)", file=out)
+                continue
+        print(f"{slug}: " + ("würde übernommen" if dry_run else "aus Dolibarr übernommen"), file=out)
+    return 1 if errors else 0
+
+
 def print_open_points(documents: list[Document], out=None) -> int:
     """Only the files with open places; nothing at all when every text is ready."""
     out = out or sys.stdout
@@ -354,6 +394,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="nur zeigen, was passieren würde")
     parser.add_argument("--offene-punkte", action="store_true",
                         help="die [BITTE …]-Stellen auflisten, ohne Dolibarr; Rückgabe 1, solange es welche gibt")
+    parser.add_argument("--hole-entwuerfe", nargs="+", metavar="SLUG",
+                        help="umgekehrt, nur lesend: die Entwürfe dieser Unterlagen aus Dolibarr in ihre Dateien holen")
     parser.add_argument("--ordner", type=Path, default=FOLDER, help="Ordner mit den HTML-Dateien")
     args = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):  # a Windows console is cp1252: no "→" there
@@ -373,6 +415,8 @@ def main(argv: list[str] | None = None) -> int:
               "und „Kategorien: lesen“).", file=sys.stderr)
         return 2
     try:
+        if args.hole_entwuerfe:
+            return fetch_drafts(Dolibarr(base, key), documents, args.hole_entwuerfe, args.dry_run)
         if args.wissensmanagement:
             return run(Dolibarr(base, key), documents, args.dry_run)
         return run_module(Dolibarr(base, key), documents, args.dry_run)

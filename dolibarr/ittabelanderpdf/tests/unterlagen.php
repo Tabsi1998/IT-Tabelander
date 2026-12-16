@@ -118,6 +118,9 @@ dol_include_once('/ittabelanderpdf/class/werkbankdoc.class.php');
 $store = new WerkbankDoc($db);
 rt_exec($db, "DELETE FROM ".MAIN_DB_PREFIX."ittabpdf_docversion");
 rt_exec($db, "DELETE FROM ".MAIN_DB_PREFIX."ittabpdf_doc");
+rt_exec($db, "DELETE FROM ".MAIN_DB_PREFIX."ittabpdf_docevent WHERE slug IN ('hosting-alt', 'mit-kunde')");
+rt_exec($db, "DELETE FROM ".MAIN_DB_PREFIX."ittabpdf_docrule WHERE slug = 'hosting-alt'");
+rt_const($db, 'ITTABPDF_DOCS_DELETED', '');
 $unterlagen = new WerkbankUnterlagen($db);
 $unterlagen->ensureEcmDirectory($admin);
 
@@ -199,6 +202,65 @@ $check('path() refuses names outside the folder', $unterlagen->path('../../../co
 rt_const($db, 'ITTABPDF_DOCS_ORDER_SEND_B2B', 'agb-unternehmer.pdf,gibtsnicht.pdf');
 $check('defaults skip missing files', count($unterlagen->pathsFrom('ITTABPDF_DOCS_ORDER_SEND_B2B')) === 1);
 rt_const($db, 'ITTABPDF_DOCS_ORDER_SEND_B2B', '');
+
+// 6. Delete (#206): only without a customer and not public; versions and rules go,
+//    the archived PDFs stay, a deleted article is not taken over again.
+$oldId = $make('hosting-alt', 'Leistungsbeschreibung Hosting (alt)', 'internal', '<p>Eigenes Hosting, gibt es nicht mehr.</p>');
+$store->release($oldId, '', $admin);
+rt_exec($db, "INSERT INTO ".MAIN_DB_PREFIX."ittabpdf_docrule (entity, label, slug, action, scope) VALUES (".((int) $conf->entity).", 'Hosting alt', 'hosting-alt', 'accept', 'all')");
+rt_const($db, 'ITTABPDF_DOCS_ORDER_SEND_B2B', 'agb-unternehmer.pdf,hosting-alt.pdf');
+$archived = is_file($dir.'/Archiv/hosting-alt-v1.pdf');
+$deleted = $store->delete($oldId, $admin);
+$check('a document without customer is deleted with versions and rules', $deleted === 1 && !$store->get($oldId)
+	&& !rt_value($db, "SELECT COUNT(*) FROM ".MAIN_DB_PREFIX."ittabpdf_docversion WHERE fk_doc = ".((int) $oldId))
+	&& !rt_value($db, "SELECT COUNT(*) FROM ".MAIN_DB_PREFIX."ittabpdf_docrule WHERE slug = 'hosting-alt'"), $deleted.' '.$store->error);
+$check('the archived PDF stays, the current one and the default attachment go', $archived && is_file($dir.'/Archiv/hosting-alt-v1.pdf')
+	&& !is_file($dir.'/hosting-alt.pdf') && getDolGlobalString('ITTABPDF_DOCS_ORDER_SEND_B2B') === 'agb-unternehmer.pdf', getDolGlobalString('ITTABPDF_DOCS_ORDER_SEND_B2B'));
+rt_const($db, 'ITTABPDF_DOCS_ORDER_SEND_B2B', '');
+$inUse = $make('mit-kunde', 'Unterlage mit Kunde', 'internal', '<p>Schon verschickt.</p>');
+$someone = (int) rt_value($db, "SELECT MIN(rowid) FROM ".MAIN_DB_PREFIX."societe");
+rt_exec($db, "INSERT INTO ".MAIN_DB_PREFIX."ittabpdf_docevent (entity, fk_soc, slug, state, date_event) VALUES (".((int) $conf->entity).", ".$someone.", 'mit-kunde', 'sent', '".$db->idate(dol_now())."')");
+$check('a document at a customer is not deleted', $store->delete($inUse, $admin) === -1 && $store->error === 'WerkbankDocDeleteInUse' && $store->get($inUse), $store->error);
+$check('a public document is not deleted', $store->delete((int) $store->bySlug('widerruf')->rowid, $admin) === -1 && $store->error === 'WerkbankDocDeletePublic', $store->error);
+$hosting = $article('Leistungsbeschreibung Hosting und Wartung', '<p>Eigenes Hosting.</p>', array($internal), 'leistungsbeschreibung-hosting-wartung');
+$store->importKnowledge($admin);
+$fromKm = $store->bySlug('leistungsbeschreibung-hosting-wartung');
+$store->delete($fromKm ? (int) $fromKm->rowid : 0, $admin);
+$again = $store->importKnowledge($admin);
+$check('a deleted document does not come back from the knowledge base', $fromKm && (int) $fromKm->fk_km === (int) $hosting->id && $again === 0
+	&& !$store->bySlug('leistungsbeschreibung-hosting-wartung'), ($fromKm ? 'taken' : 'not taken').' / again '.$again);
+
+// 7. System check (#206): a price placeholder on a product that is retired or unknown.
+require_once DOL_DOCUMENT_ROOT.'/product/class/product.class.php';
+dol_include_once('/ittabelanderpdf/class/werkbanksystemcheck.class.php');
+if (!rt_value($db, "SELECT rowid FROM ".MAIN_DB_PREFIX."product WHERE ref = 'DL-ALT-STILL'")) {
+	$retired = new Product($db);
+	$retired->ref = 'DL-ALT-STILL';
+	$retired->label = 'Stillgelegter Artikel';
+	$retired->type = Product::TYPE_SERVICE;
+	$retired->price = 10;
+	$retired->price_base_type = 'HT';
+	$retired->status = 0;
+	$retired->status_buy = 0;
+	if ($retired->create($admin) <= 0) {
+		rt_fail('product: '.$retired->error);
+	}
+}
+$priceCheck = function () use ($db) {
+	$system = new WerkbankSystemCheck($db);
+	foreach ($system->run() as $item) {
+		if ($item['key'] === 'prices') {
+			return $item;
+		}
+	}
+	return array('state' => '', 'detail' => 'missing');
+};
+$before = $priceCheck();
+$priceDoc = $make('preis-test', 'Preis-Test', 'internal', '<p>Alt __ITTAB_PREIS:DL-ALT-STILL__, weg __ITTAB_PREIS:DL-GIBTSNICHT:FIRMA__.</p>');
+$warned = $priceCheck();
+$check('system check warns about a placeholder on a retired or unknown product', $before['state'] === 'ok' && $warned['state'] === 'warn'
+	&& strpos($warned['detail'], 'DL-ALT-STILL') !== false && strpos($warned['detail'], 'DL-GIBTSNICHT') !== false, $before['state'].' / '.$warned['detail']);
+$store->delete($priceDoc, $admin);
 
 // 8. Terms behind the proposal PDF: own setting, then Dolibarr's option.
 $firm = (int) rt_value($db, "SELECT rowid FROM ".MAIN_DB_PREFIX."societe WHERE email = 'office@musterfirma.example'");

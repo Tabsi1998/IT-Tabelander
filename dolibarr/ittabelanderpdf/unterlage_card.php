@@ -12,7 +12,8 @@
 /**
  * Card of a company document (Unterlage): the draft (title, file name,
  * kind, public, text), "Freigeben" as a new version with a note, the
- * versions with their text and archived PDF, a preview of the draft.
+ * versions with their text and archived PDF, a preview of the draft,
+ * "Löschen" for a document no customer has (WerkbankDoc::delete()).
  */
 
 $res = 0;
@@ -50,7 +51,7 @@ $self = $_SERVER['PHP_SELF'];
  * Actions
  */
 
-if (in_array($action, array('add', 'update', 'confirm_release'), true) && !$write) {
+if (in_array($action, array('add', 'update', 'confirm_release', 'askdelete', 'confirm_delete'), true) && !$write) {
 	accessforbidden();
 }
 if ($action === 'add' || $action === 'update') {
@@ -72,6 +73,17 @@ if ($action === 'confirm_release' && $doc && GETPOST('confirm', 'alpha') === 'ye
 	} else {
 		setEventMessages($langs->trans('WerkbankDocReleaseFailed', $langs->transnoentities($store->error)), null, 'errors');
 	}
+	header('Location: '.$self.'?id='.$id);
+	exit;
+}
+// Delete: only without a customer and not public; the archived PDFs stay.
+if ($action === 'confirm_delete' && $doc && GETPOST('confirm', 'alpha') === 'yes') {
+	if ($store->delete($id, $user) > 0) {
+		setEventMessages($langs->trans('WerkbankDocDeleted'), null, 'mesgs');
+		header('Location: '.dol_buildpath('/ittabelanderpdf/unterlagen_list.php', 1));
+		exit;
+	}
+	setEventMessages($langs->trans('WerkbankDocDeleteFailed', $langs->transnoentities($store->error)), null, 'errors');
 	header('Location: '.$self.'?id='.$id);
 	exit;
 }
@@ -131,6 +143,18 @@ if ($action === 'askrelease' && $doc) {
 		array(array('type' => 'text', 'name' => 'note', 'label' => $langs->trans('WerkbankDocReleaseNote'), 'value' => '', 'morecss' => 'minwidth300')), 'yes', 1);
 }
 
+if ($action === 'askdelete' && $doc) {
+	$why = $store->deleteBlockers($doc);
+	if ($why) {
+		print '<div class="warning">'.implode('<br>', array_map(function ($key) use ($langs) {
+			return $langs->trans($key);
+		}, $why)).'</div>';
+	} else {
+		print $form->formconfirm($self.'?id='.$id, $langs->trans('WerkbankDocDelete'), $langs->trans('WerkbankDocDeleteConfirm', dol_escape_htmltag($doc->title))
+			.(!empty($doc->fk_km) ? '<br><br>'.$langs->trans('WerkbankDocDeleteKnowledge') : ''), 'confirm_delete', '', 0, 1);
+	}
+}
+
 if ($doc) {
 	$state = (int) $doc->version === 0 ? 'WerkbankDocStateDraft' : ((int) $doc->changed ? 'WerkbankDocStateChanged' : 'WerkbankDocStateReleased');
 	print '<div class="info">'.$langs->trans($state).((int) $doc->version > 0 ? ' · '.$langs->trans('WerkbankDocCurrent', (int) $doc->version, dol_print_date($db->jdate($doc->date_release), 'day')) : '').'</div>';
@@ -179,6 +203,7 @@ if ($doc) {
 	}
 	if ($write) {
 		print '<a class="butAction" href="'.$self.'?id='.$id.'&action=askrelease&token='.newToken().'">'.$langs->trans('WerkbankDocRelease').'</a>';
+		print '<a class="butActionDelete" href="'.$self.'?id='.$id.'&action=askdelete&token='.newToken().'">'.$langs->trans('WerkbankDocDelete').'</a>';
 	}
 	print '</div>';
 

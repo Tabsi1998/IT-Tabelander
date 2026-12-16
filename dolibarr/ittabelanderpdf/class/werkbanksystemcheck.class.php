@@ -48,7 +48,7 @@ class WerkbankSystemCheck
 	public function run()
 	{
 		return array_merge($this->apiUser(), array($this->cron(), $this->logo()), $this->templates(), $this->legal(), $this->rules(),
-			array($this->pricelist(), $this->collector(), $this->captcha()));
+			array($this->pricelist(), $this->prices(), $this->collector(), $this->captcha()));
 	}
 
 	/**
@@ -289,6 +289,48 @@ class WerkbankSystemCheck
 		}
 		return $this->item('pricelist', 'ok', $langs->trans('WerkbankCheckPricelist'),
 			$uses ? $langs->trans('WerkbankCheckPricelistOk', count($chosen)) : $langs->trans('WerkbankCheckPricelistUnused'), $link);
+	}
+
+	/**
+	 * __ITTAB_PREIS:<REF>__ in a document (draft or released version) whose
+	 * product does not exist or is not for sale (#206: retired products).
+	 *
+	 * @return array<string,string>
+	 */
+	private function prices()
+	{
+		global $langs;
+		require_once __DIR__.'/werkbankdoc.class.php';
+		$store = new WerkbankDoc($this->db);
+		$refs = array();
+		foreach ($store->all() as $doc) {
+			$version = (int) $doc->version > 0 ? $store->version((int) $doc->rowid) : null;
+			$text = (string) $doc->text.($version ? ' '.(string) $version->text : '');
+			if (preg_match_all('/__ITTAB_PREIS:([A-Za-z0-9_.\-]+?)(?::(?:\d+|PRIVAT|FIRMA))?__/', $text, $matches)) {
+				foreach ($matches[1] as $ref) {
+					$refs[$ref][$doc->slug] = true;
+				}
+			}
+		}
+		$link = dol_buildpath('/ittabelanderpdf/unterlagen_list.php', 1);
+		if (!$refs) {
+			return $this->item('prices', 'ok', $langs->trans('WerkbankCheckPrices'), $langs->trans('WerkbankCheckPricesNone'), $link);
+		}
+		$sale = array();
+		$resql = $this->db->query("SELECT ref, tosell FROM ".MAIN_DB_PREFIX."product WHERE entity IN (".getEntity('product').")"
+			." AND ref IN ('".implode("','", array_map(array($this->db, 'escape'), array_keys($refs)))."')");
+		while ($resql && ($obj = $this->db->fetch_object($resql))) {
+			$sale[(string) $obj->ref] = (int) $obj->tosell;
+		}
+		$bad = array();
+		foreach ($refs as $ref => $slugs) {
+			if (empty($sale[$ref])) {
+				$bad[] = dol_escape_htmltag($ref.' ('.$langs->transnoentities(isset($sale[$ref]) ? 'WerkbankCheckPricesNotForSale' : 'WerkbankCheckPricesUnknown')
+					.': '.implode(', ', array_keys($slugs)).')');
+			}
+		}
+		return $this->item('prices', $bad ? 'warn' : 'ok', $langs->trans('WerkbankCheckPrices'),
+			$bad ? $langs->trans('WerkbankCheckPricesBad', implode('; ', $bad)) : $langs->trans('WerkbankCheckPricesOk'), $link);
 	}
 
 	/**

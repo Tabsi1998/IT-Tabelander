@@ -222,3 +222,50 @@ def test_open_points_fail_the_listing_while_there_are_some(tmp_path, capsys):
     write(tmp_path, "a.html", "<p>[BITTE PRÜFEN: Raum]</p>\n<p>Stand: 01.01.2026</p>")
     assert imp.main(["--offene-punkte", "--ordner", str(tmp_path)]) == 1
     assert "a.html (1)" in capsys.readouterr().out
+
+
+class DraftSource:
+    """Dolibarr with the module's drafts; any call but the list of drafts is a write."""
+
+    base = "https://dolibarr.test"
+
+    def __init__(self, drafts):
+        self.drafts = drafts
+        self.calls = []
+
+    def request(self, method, path, params=None, body=None):
+        self.calls.append((method, path))
+        return self.drafts
+
+
+class TestFetchDrafts:
+    """#206: drafts edited in Dolibarr come into the repository, read only."""
+
+    def test_a_draft_comes_into_its_file_and_dolibarr_is_only_read(self, tmp_path):
+        path = write(tmp_path, "test.html", "<p>Alt.</p>\n<p>Stand: 01.01.2026</p>\n")
+        api = DraftSource([{"slug": "test", "title": "Test neu", "text": "<p>Neu.</p>\n<p>Stand: 16.12.2026</p>"}])
+        out = io.StringIO()
+        assert imp.fetch_drafts(api, imp.load_documents(tmp_path), ["test"], dry_run=False, out=out) == 0
+        doc = imp.parse_document(path)
+        assert doc.title == "Test neu" and "<p>Neu.</p>" in doc.body and "Alt" not in doc.body
+        assert "Hinweis:" in path.read_text(encoding="utf-8")
+        assert api.calls == [("GET", "ittabelanderpdf/unterlagen-entwuerfe")]
+        # The import then sees nothing to change in Dolibarr.
+        steps = imp.plan_module(imp.load_documents(tmp_path), [{"slug": "test", "title": "Test neu",
+                                                                "text": "<p>Neu.</p>\n<p>Stand: 16.12.2026</p>"}])
+        assert [action for _doc, action, _draft in steps] == ["unchanged"]
+
+    def test_a_dry_run_leaves_the_file(self, tmp_path):
+        path = write(tmp_path, "test.html", "<p>Alt.</p>\n<p>Stand: 01.01.2026</p>\n")
+        before = path.read_text(encoding="utf-8")
+        api = DraftSource([{"slug": "test", "title": "Test", "text": "<p>Neu.</p>\n<p>Stand: 16.12.2026</p>"}])
+        out = io.StringIO()
+        assert imp.fetch_drafts(api, imp.load_documents(tmp_path), ["test"], dry_run=True, out=out) == 0
+        assert path.read_text(encoding="utf-8") == before and "würde übernommen" in out.getvalue()
+
+    def test_unknown_slugs_and_bad_drafts_fail(self, tmp_path):
+        write(tmp_path, "test.html", "<p>Alt.</p>\n<p>Stand: 01.01.2026</p>\n")
+        api = DraftSource([{"slug": "test", "title": "Test", "text": '<p style="color:red">Neu.</p>\n<p>Stand: 16.12.2026</p>'}])
+        out = io.StringIO()
+        assert imp.fetch_drafts(api, imp.load_documents(tmp_path), ["test", "gibtsnicht"], dry_run=False, out=out) == 1
+        assert "gibtsnicht: keine Datei" in out.getvalue() and "nicht erlaubt" in out.getvalue()

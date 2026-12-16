@@ -85,9 +85,16 @@ DOLIBARR_URL=https://erp.example.com DOLIBARR_API_KEY=... python scripts/import_
 DOLIBARR_URL=https://erp.example.com DOLIBARR_API_KEY=... python scripts/import_unterlagen.py
 # offene [BITTE …]-Stellen, ohne Dolibarr: keine Ausgabe und Rückgabe 0, wenn alles fertig ist
 python scripts/import_unterlagen.py --offene-punkte
+# umgekehrt, nur lesend: in Dolibarr bearbeitete Entwürfe in ihre Dateien holen
+DOLIBARR_URL=... DOLIBARR_API_KEY=... python scripts/import_unterlagen.py --hole-entwuerfe preisliste leistungsbeschreibung-betreuung-wartung
 # früheres Ziel (Modul vor 1.5.0): Wissensartikel
 DOLIBARR_URL=... DOLIBARR_API_KEY=... python scripts/import_unterlagen.py --wissensmanagement
 ```
+
+**Wichtig:** Wurde ein Entwurf in Dolibarr bearbeitet, erst mit
+`--hole-entwuerfe <slug>` ins Repository holen, dann importieren. Sonst schreibt
+der Import den alten Text der Datei über den Entwurf. `--hole-entwuerfe` schickt
+nur GET-Anfragen und ändert in Dolibarr nichts.
 
 Nötige Rechte des API-Benutzers: „Unterlagen und Rechtstexte lesen“ und
 „Unterlagen und Rechtstexte bearbeiten und freigeben“ (Modul IT-Tabelander PDF). Danach das Schreibrecht wieder wegnehmen.

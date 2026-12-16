@@ -506,6 +506,14 @@ def unterlagen() -> None:
         token = re.search(r'name="token" value="([^"]+)"', html).group(1)
         with opener.open(f"{URL}{base}/unterlage_card.php?id={doc_id}&action=preview&token={token}", timeout=60) as answer:
             check("preview of the draft is a PDF", answer.read(4) == b"%PDF")
+        # Delete (#206): confirmation dialog, then gone from the list.
+        page = get(f"{base}/unterlage_card.php?id={doc_id}")
+        token = re.search(r'name="token" value="([^"]+)"', page).group(1)
+        page = get(f"{base}/unterlage_card.php?id={doc_id}&action=askdelete&token={token}")
+        check("delete asks first", "action=askdelete" in get(f"{base}/unterlage_card.php?id={doc_id}") and "confirm_delete" in page)
+        token = re.search(r'name="token" value="([^"]+)"', page).group(1)
+        get(f"{base}/unterlage_card.php?id={doc_id}&action=confirm_delete&confirm=yes&token={token}")
+        check("a document without customer is deleted from the card", "Preisaushang Werkstatt" not in get(f"{base}/unterlagen_list.php"))
     else:
         check("release from the card writes version 1 and the PDF", False, "no document id")
 
