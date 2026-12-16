@@ -262,14 +262,30 @@ class WerkbankSystemCheck
 		$uses = false;
 		foreach ($store->all(array('released' => 1)) as $doc) {
 			$record = $store->asRecord($doc);
-			if ($record && strpos((string) $record->answer, WerkbankPricelist::PLACEHOLDER) !== false) {
+			if ($record && WerkbankPricelist::usesList($record->answer)) {
 				$uses = true;
 			}
 		}
-		$chosen = array_intersect(WerkbankPricelist::chosen(), array_keys(WerkbankPricelist::categories($this->db)));
+		$known = array_keys(WerkbankPricelist::categories($this->db));
+		$chosen = array_intersect(WerkbankPricelist::chosen(), $known);
+		for ($level = 1; $level <= WerkbankPricelist::segmentCount(); $level++) {
+			$chosen = array_merge($chosen, array_intersect(WerkbankPricelist::chosen($level), $known));
+		}
+		$chosen = array_unique($chosen);
 		$link = dol_buildpath('/ittabelanderpdf/admin/setup.php', 1).'#pricelist';
 		if ($uses && !$chosen) {
 			return $this->item('pricelist', 'warn', $langs->trans('WerkbankCheckPricelist'), $langs->trans('WerkbankCheckPricelistNone'), $link);
+		}
+		// Price segments (#205): a forgotten company price, categories in no list.
+		$forgotten = WerkbankPricelist::forgottenPrices($this->db);
+		if ($forgotten) {
+			return $this->item('pricelist', 'warn', $langs->trans('WerkbankCheckPricelist'),
+				$langs->trans('WerkbankCheckPricelistForgotten', count($forgotten), implode(', ', array_slice($forgotten, 0, 8)).(count($forgotten) > 8 ? ' …' : '')), $link);
+		}
+		$unlisted = $uses ? array_values(array_unique(WerkbankPricelist::unlistedCategories($this->db))) : array();
+		if ($unlisted && WerkbankPricelist::segmentsOn()) {
+			return $this->item('pricelist', 'warn', $langs->trans('WerkbankCheckPricelist'),
+				$langs->trans('WerkbankCheckPricelistUnlisted', implode(', ', $unlisted)), $link);
 		}
 		return $this->item('pricelist', 'ok', $langs->trans('WerkbankCheckPricelist'),
 			$uses ? $langs->trans('WerkbankCheckPricelistOk', count($chosen)) : $langs->trans('WerkbankCheckPricelistUnused'), $link);

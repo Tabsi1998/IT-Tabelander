@@ -978,7 +978,8 @@ def preise() -> None:
     result = php("run", script="pricelist.php")
     checks = [dict(entry, page="php") for entry in result["checks"]]
     EXAMPLES.mkdir(parents=True, exist_ok=True)
-    docker("cp", f"{WEB}:/tmp/ittpdf-out/preisliste.pdf", str(EXAMPLES / "preisliste.pdf"))
+    for name in ("preisliste", "preisliste-privat", "preisliste-firma"):
+        docker("cp", f"{WEB}:/tmp/ittpdf-out/{name}.pdf", str(EXAMPLES / f"{name}.pdf"))
     opener = browser()
 
     def check(name: str, ok: bool, detail: str = "") -> None:

@@ -110,6 +110,11 @@ if ($action === 'save_pricelist' || $action === 'refresh_pricelist') {
 	if ($action === 'save_pricelist') {
 		$ids = array_values(array_filter(array_map('intval', GETPOST('ITTABPDF_PRICELIST_CATEGORIES', 'array:int'))));
 		dolibarr_set_const($db, 'ITTABPDF_PRICELIST_CATEGORIES', implode(',', $ids), 'chaine', 0, '', $conf->entity);
+		// Own choice per price segment (#205); empty = the general one.
+		for ($level = 1; $level <= WerkbankPricelist::segmentCount(); $level++) {
+			$segmentIds = array_values(array_filter(array_map('intval', GETPOST('ITTABPDF_PRICELIST_CATEGORIES_'.$level, 'array:int'))));
+			dolibarr_set_const($db, 'ITTABPDF_PRICELIST_CATEGORIES_'.$level, implode(',', $segmentIds), 'chaine', 0, '', $conf->entity);
+		}
 		foreach (array('ITTABPDF_PRICELIST_OTHERS', 'ITTABPDF_PRICELIST_DESC', 'ITTABPDF_PRICELIST_AUTO') as $const) {
 			dolibarr_set_const($db, $const, GETPOST($const) ? '1' : '0', 'chaine', 0, '', $conf->entity);
 		}
@@ -335,12 +340,18 @@ print '<br><br><a id="unterlagen"></a>'.load_fiche_titre($langs->trans('Werkbank
 	print '<tr class="oddeven"><td class="titlefield">'.$langs->trans('WerkbankPricelistCategories').(isModEnabled('categorie') ? '' : ' '.img_warning($langs->trans('WerkbankPricelistNeedsCategories'))).'</td><td>';
 	print $form->multiselectarray('ITTABPDF_PRICELIST_CATEGORIES', WerkbankPricelist::categories($db), WerkbankPricelist::chosen(), 0, 0, 'minwidth300 maxwidth500', 0, 0, '', '', '');
 	print '<div class="opacitymedium">'.$langs->trans('WerkbankPricelistCategoriesHelp').'</div></td></tr>';
+	for ($level = 1; $level <= WerkbankPricelist::segmentCount(); $level++) {
+		print '<tr class="oddeven"><td>'.$langs->trans('WerkbankPricelistSegmentCats', $level.($level === 1 ? ' (Privat)' : ($level === 2 ? ' (Firma)' : ''))).'</td><td>';
+		print $form->multiselectarray('ITTABPDF_PRICELIST_CATEGORIES_'.$level, WerkbankPricelist::categories($db), array_values(array_filter(array_map('intval', explode(',', getDolGlobalString('ITTABPDF_PRICELIST_CATEGORIES_'.$level))))), 0, 0, 'minwidth300 maxwidth500', 0, 0, '', '', '');
+		print '</td></tr>';
+	}
 	foreach (array('ITTABPDF_PRICELIST_OTHERS' => array('WerkbankPricelistOthersSetting', 0), 'ITTABPDF_PRICELIST_DESC' => array('WerkbankPricelistDesc', 0),
 		'ITTABPDF_PRICELIST_AUTO' => array('WerkbankPricelistAuto', 1)) as $const => $setting) {
 		print '<tr class="oddeven"><td>'.$langs->trans($setting[0]).'</td><td><input type="checkbox" name="'.$const.'" value="1"'.(getDolGlobalInt($const, $setting[1]) ? ' checked' : '').'></td></tr>';
 	}
 	print '</table></div>';
 	print '<div class="opacitymedium">'.$langs->trans('WerkbankPricelistHelp').'</div>';
+	print '<div class="opacitymedium">'.$langs->trans('WerkbankPricelistSegmentsHelp').'</div>';
 	print '<div class="center"><input type="submit" class="button button-save" value="'.$langs->trans('Save').'"></div></form>';
 	print '<form method="POST" action="'.$_SERVER['PHP_SELF'].'#pricelist" class="center">';
 	print '<input type="hidden" name="token" value="'.newToken().'"><input type="hidden" name="action" value="refresh_pricelist">';

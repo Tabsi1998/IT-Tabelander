@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.2.0] - 2026-12-16
+
+Price list per price segment (#205), building on the price list of #155.
+
+- Placeholders with a segment: `__ITTAB_PREISLISTE:1__`, `:2__`, `:PRIVAT__`, `:FIRMA__` and `__ITTAB_PREIS:<REF>:<segment>__`. Prices come from the latest `llx_product_price` row of the segment (Dolibarr's "Mehrere Preissegmente"). Without a segment the placeholders are as before: segment 1 when segments are on, else the normal price. Without segments nothing changes.
+- Extra field `ittab_preisanzeige` on products: `fest` (default), `ab` ("ab 390,00 €"), `laut Angebot` (text instead of a price) and `nicht in Preisliste`. A product with price 0 and no choice stays hidden.
+- Categories of the price list can be chosen per segment (setup → general → price list; empty = the general choice). Products of the categories "Rabatte" and "Material" never show unless one of them is chosen on purpose.
+- New documents `preisliste-privat` and `preisliste-firma` (templates in `docs/unterlagen/`); `preisliste` stays for old links and versions. Default attachments of proposal e-mails: the company list to companies, the private list to private customers (new installs; existing choices stay).
+- Texts of the price list templates follow the new range (Microsoft 365 through IT-Tabelander, domain/hosting/mail at the provider, care per device/user/server, surcharges, travel, billing cycle).
+- System check: a warning when a product for sale has price 0 in a company segment but not in segment 1, and when a category with products for sale is in no list.
+- The PDFs are written again when a price of any segment, a category or the price display changes (as before for the normal price).
+
 ## [2.0.1] - 2026-11-27
 
 Fixes from going through 2.0.0 in production (#190).

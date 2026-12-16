@@ -16,7 +16,8 @@ _spec.loader.exec_module(imp)
 PUBLIC = {"agb-unternehmer", "widerruf"}
 INTERNAL = {"leistungsbeschreibung-betreuung-wartung", "leistungsbeschreibung-betreuung-wartung-privat",
             "auftragsverarbeitung", "fernwartung-einverstaendnis",
-            "geraeteannahme-bausteine", "qs-checklisten", "firmendatenblatt", "preisliste"}
+            "geraeteannahme-bausteine", "qs-checklisten", "firmendatenblatt", "preisliste",
+            "preisliste-privat", "preisliste-firma"}
 
 
 def write(tmp_path: Path, name: str, body: str, **meta) -> Path:
