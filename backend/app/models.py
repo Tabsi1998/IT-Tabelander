@@ -7,6 +7,8 @@ from pydantic import (
     AwareDatetime, BaseModel, EmailStr, Field, ValidationInfo, field_validator, model_validator,
 )
 
+from .website_estimate import WebsiteAnswers
+
 REQUEST_ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._:-]*$"
 
 
@@ -147,7 +149,7 @@ TOPIC_MAX = 80
 
 class InquiryInput(BaseModel):
     request_type: Literal[
-        "repair", "pc_build", "pc_upgrade", "controller_custom", "consulting", "other"
+        "repair", "pc_build", "pc_upgrade", "controller_custom", "consulting", "other", "website"
     ] = "repair"
     source: Optional[str] = Field(default="website", max_length=80)
     device_type: Optional[str] = Field(default="", max_length=120)
@@ -174,6 +176,8 @@ class InquiryInput(BaseModel):
     callback_at: Optional[AwareDatetime] = None
     # Yes to one mail asking for a review once the ticket is closed (#71).
     review_ok: bool = False
+    # The answers of the cost estimator, only with request_type "website" (#200).
+    website: Optional[WebsiteAnswers] = None
 
     @field_validator(
         "source", "device_type", "manufacturer", "model", "budget", "timeframe",
@@ -205,6 +209,8 @@ class InquiryInput(BaseModel):
         if self.request_type == "controller_custom":
             if not self.device_source or not self.manufacturer or not self.model:
                 raise ValueError("Controller, Herkunft, Hersteller und Modell müssen angegeben werden")
+        if (self.request_type == "website") != (self.website is not None):
+            raise ValueError("Die Angaben aus dem Kosten-Schätzer gehören nur zu einer Website-Anfrage")
         check_callback(self.callback_at, self.contact.phone)
         return self
 

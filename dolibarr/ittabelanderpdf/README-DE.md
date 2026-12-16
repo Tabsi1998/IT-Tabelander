@@ -159,6 +159,13 @@ Was mit Unterlagen passiert (erzeugt, unterschrieben, hochgeladen, abgehakt, hin
 - **Gerätedaten** sind Zusatzfelder am Ticket („Gerät: Art“, „Gerät: Marke und Modell“, …, „Zugangsdaten nötig“, „Daten vom Kunden gesichert“). Die Auswahl-Werte (Geräte-Arten, ja/nein/keine wichtigen Daten) lassen sich unter Einstellungen → Tickets → Zusatzfelder ändern; der Schein zeigt, was dort steht.
 - **Hinweise** in den Moduleinstellungen (Reiter „Werkstatt und QS“), je eine Fassung per Sie (Firmen) und per Du (Privatkunden und Anfragen ohne Geschäftspartner), ein Hinweis pro Zeile. Vorgabe nach den Textvorschlägen vom 26.11.2026: Datensicherung, Zugangsdaten, Fehlersuche 29 € (bei Auftrag angerechnet) und unverbindlicher Kostenvoranschlag, Abholfrist 4 Wochen, danach 2 € pro Tag, Herstellergarantie, Datenschutz, Nutzungsbedingungen bzw. AGB für Unternehmer.
 
+## Monatsbericht für Wartungskunden (Vorschau)
+
+- **Reiter „Monatsbericht“** in den Moduleinstellungen: Kunde (oder der Beispielkunde „Muster GmbH“) und Monat wählen, „Vorschau mit Testdaten öffnen“ zeigt das PDF mit dem Wasserzeichen „Testdaten“. Name, Kundennummer und Sie/Du kommen aus Dolibarr, der Inhalt ist ein Beispiel.
+- **Inhalt:** Auf einen Blick (Erreichbarkeit, Updates, Sicherungen in Ordnung, erledigte Anfragen), Updates, geprüfte Sicherungen (in Ordnung oder Fehler mit Hinweis), Erreichbarkeit (gemessen, Ausfälle mit Dauer, Zielwert 99 % ohne Zusage), erledigte Anfragen und drei Hinweise (Wartungsfenster dienstags 21–23 Uhr, die Sicherung liegt beim Kunden bzw. Anbieter, Fragen). Leere Abschnitte sagen das.
+- **Noch nicht:** echte Daten je Kunde, Ablage beim Kunden, Versand. Der Bericht wird weder gespeichert noch verschickt; der Versand an Kunden kommt erst nach Freigabe.
+- Beispiele: `docs/beispiele/monatsbericht-sie.pdf`, `-du.pdf`, `-leer.pdf`.
+
 ## Automatischer Versand im Betrieb
 
 - Beim Freigeben bzw. bei vollständiger Bezahlung legt das Modul einen Eintrag an; auf der Karte steht dann „Automatischer Versand geplant um HH:MM“ mit **Abbrechen**.

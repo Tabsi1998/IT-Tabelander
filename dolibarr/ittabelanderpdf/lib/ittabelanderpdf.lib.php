@@ -10,7 +10,7 @@
  */
 
 /**
- * Tabs of the module setup: general (PDF, e-mails, company documents) and workshop.
+ * Tabs of the module setup: general (PDF, e-mails, company documents), workshop, monthly report, ...
  *
  * @return array<int,array{0:string,1:string,2:string}>
  */
@@ -26,6 +26,7 @@ function ittabpdf_admin_prepare_head()
 		$head[] = array(dol_buildpath('/ittabelanderpdf/admin/docrules.php', 1), $langs->trans('WerkbankSetupTabDocRules'), 'docrules');
 	}
 	$head[] = array(dol_buildpath('/ittabelanderpdf/admin/werkstatt.php', 1), $langs->trans('WerkbankSetupTabWorkshop'), 'workshop');
+	$head[] = array(dol_buildpath('/ittabelanderpdf/admin/monatsbericht.php', 1), $langs->trans('WerkbankSetupTabReport'), 'report');
 	if ($user->admin) {
 		$head[] = array(dol_buildpath('/ittabelanderpdf/admin/rollout.php', 1), $langs->trans('WerkbankSetupTabRollout'), 'rollout');
 		$head[] = array(dol_buildpath('/ittabelanderpdf/admin/check.php', 1), $langs->trans('WerkbankSetupTabCheck'), 'check');

@@ -93,6 +93,9 @@ repository step `slots` prints the slot in use.
   ECM folder `IT-Tabelander/Unterlagen`, fixed names), `portal.py` (customer area), `portal_docs.py` (its documents via the module REST API),
   `portal_inquiries.py` (inquiries in the customer area: history, answers, closing, new inquiry),
   `portal_files.py` (their files: which the customer sees, uploads checked by content),
+  `website_estimate.py` (cost estimator "Was kostet meine Website?": prices in
+  the admin, placeholders until confirmed, the server computes the range of an
+  inquiry; the same rule in `web/src/lib/estimate.js`),
   `withdrawals.py` (online withdrawal, section 13a FAGG: confirmation mail, owner notice, note at the offer),
   `review_invites.py`, `mailer.py`, `mail_layout.py` (HTML + text of customer
   mails in the look of the Dolibarr module's mails: one style block for dark

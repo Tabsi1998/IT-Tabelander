@@ -177,6 +177,7 @@ Jedes Thema steht an genau einer Stelle:
 | **Übersicht** | was wartet, was neu ist, was noch fehlt (z. B. E-Mail-Versand); bei jeder neuen Anfrage **Etikett** für das Gerät |
 | **Texte** | „Über mich“: Text, Qualifikationen, Foto |
 | **Leistungen** | die Tabs der Website: Name, Überschrift, Text, Stichpunkte, Bild, Reihenfolge, sichtbar; Vorschau je Leistung |
+| **Website-Kosten** | Preisspannen des Kosten-Schätzers „Was kostet meine Website?“: Art, Seiten, Funktionen, Wartung; Häkchen „Preise geprüft“ und ein/aus |
 | **Galerie** | Fotos deiner Arbeiten, auch direkt mit der Handy-Kamera: Titel, Bereich, Reihenfolge, sichtbar |
 | **Bewertungen** | Bewertungen eintragen, wie Kunden sie geschrieben haben (Google mit Link, persönlich, E-Mail); Bewertungen über den Link nach dem Auftrag **freigeben**; Bewertungsbitten mit **Jetzt prüfen** |
 | **Dolibarr** | Verbindung (mit Test, zeigt die Version), Inhalte aus der Wissensbasis, Rechtstexte mit Prüfliste und Entwürfen, Themengruppen je Anfrageart, Warteschlange, Altdaten-Umzug |
@@ -186,6 +187,21 @@ Die Anmeldung verlängert sich im Hintergrund von selbst (bis zu 7 Tage).
 Läuft sie doch ab, sagt der Admin das und öffnet nach dem neuen Anmelden
 wieder dieselbe Seite. Formulare lassen sich erst speichern, wenn ihre Daten
 geladen sind – so überschreibt ein Ladefehler nie etwas.
+
+### Kosten-Schätzer „Was kostet meine Website?“
+
+Besucher wählen Art der Website, Anzahl der Seiten, Funktionen und Wartung und
+sehen sofort eine **unverbindliche** Preisspanne (einmalig und im Monat). Mit
+**Daraus eine Anfrage machen** wird daraus eine Anfrage der Art „Website“: ein
+Ticket in Dolibarr mit der Auswahl und der Spanne. Die Spanne rechnet der
+Server mit den aktuellen Preisen nach, nie der Browser.
+
+Gerechnet wird: Grundpreis der Art + jede Seite über die enthaltenen hinaus +
+jede gewählte Funktion; die Wartung steht getrennt im Monat. Ausgeliefert wird
+der Schätzer mit **Platzhalterwerten** und ausgeschaltet. Unter **Website-Kosten**
+die echten Preise eintragen, **Die Preise sind geprüft** anhaken, einschalten,
+speichern. Ohne das Häkchen lässt er sich nicht einschalten, und die Website
+zeigt keinen Abschnitt und keinen Menüpunkt.
 
 ### Bewertungsbitte nach dem Auftrag
 
@@ -941,7 +957,8 @@ yarn test:e2e     # Playwright in 390, 768, 1280 und 1440 px, mit Barrierefreihe
 
 Sie ist ein One-Pager nach Design A: Leistungen als Tabs, Ablauf, „Aus der
 Werkstatt“ (nur mit Fotos sichtbar), Bewertungen (nur mit echten Bewertungen
-sichtbar), Über mich und der Kontaktbereich mit den Tabs Nachricht und
+sichtbar), Referenzen (eigene Projekte, Texte in
+`web/src/content/references.js`), Über mich und der Kontaktbereich mit den Tabs Nachricht und
 Anfrage. Eigene Seiten gibt es nur für Rechtliches. Schriften liegen im
 Projekt; die Seite lädt nichts von fremden Servern. Hell und dunkel folgen der
 Systemeinstellung. Den Stand einer Anfrage zeigt der Kundenbereich; der Link

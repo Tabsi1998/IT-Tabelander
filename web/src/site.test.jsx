@@ -5,6 +5,8 @@ import { DEFAULT_SERVICES, servicesFrom } from "./content/services.js";
 import { STEPS, TIMELINE, stepTone } from "./portal/steps.js";
 import Reviews from "./sections/Reviews.jsx";
 import Workshop from "./sections/Workshop.jsx";
+import References from "./sections/References.jsx";
+import { REFERENCES } from "./content/references.js";
 
 describe("services", () => {
   it("fall back to Design A without admin services and never show prices", () => {
@@ -88,6 +90,30 @@ describe("workshop gallery", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reparatur" }));
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByRole("img", { name: "Projekt 20" })).toBeInTheDocument();
+  });
+});
+
+describe("references (#198)", () => {
+  it("shows task, solution, result and a link for every project", () => {
+    render(<References />);
+    expect(screen.getByRole("heading", { level: 2, name: "Eigene Projekte" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(REFERENCES.length);
+    for (const item of REFERENCES) {
+      expect(item.task && item.solution && item.result).toBeTruthy();
+      const link = screen.getByRole("link", { name: new RegExp(item.link.label) });
+      expect(link).toHaveAttribute("href", item.link.href);
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+    expect(screen.getAllByText("Aufgabe")).toHaveLength(REFERENCES.length);
+  });
+
+  it("names Lionsquad, OmniFM and AUVC", () => {
+    expect(REFERENCES.map((item) => item.key)).toEqual(["lionsquad", "omnifm", "auvc"]);
+  });
+
+  it("is hidden without projects", () => {
+    const { container } = render(<References items={[]} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });
 

@@ -7,7 +7,7 @@ const PHOTO = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=", "base64");
 
 const PAGES = [
-  ["/admin", "Übersicht"], ["/admin/texte", "Texte"], ["/admin/leistungen", "Leistungen"], ["/admin/galerie", "Galerie"],
+  ["/admin", "Übersicht"], ["/admin/texte", "Texte"], ["/admin/leistungen", "Leistungen"], ["/admin/website-kosten", "Website-Kosten"], ["/admin/galerie", "Galerie"],
   ["/admin/bewertungen", "Bewertungen"], ["/admin/dolibarr", "Dolibarr"], ["/admin/technik", "Technik"],
   ["/admin/etikett/ANF-NEU00001", "Etikett drucken"],
 ];
