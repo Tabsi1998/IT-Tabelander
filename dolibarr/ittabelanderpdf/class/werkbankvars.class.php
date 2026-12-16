@@ -177,12 +177,20 @@ class WerkbankVars
 	public static function fill($html, array $values, array $raw = array('__ITTAB_LEISTUNGEN__', '__ITTAB_LEISTUNGEN_VERTRAG__', '__ITTAB_PREISLISTE__'))
 	{
 		global $db;
+		require_once __DIR__.'/werkbankpricelist.class.php';
 		// Prices of products and services by reference: __ITTAB_PREIS:DL-PC-DIAG__.
 		$values += self::prices($db, (string) $html);
 		// The price list from the products, only when the text asks for it.
-		if (strpos((string) $html, '__ITTAB_PREISLISTE__') !== false && !isset($values['__ITTAB_PREISLISTE__'])) {
-			require_once __DIR__.'/werkbankpricelist.class.php';
-			$values['__ITTAB_PREISLISTE__'] = WerkbankPricelist::html($db);
+		// Also with a price segment: __ITTAB_PREISLISTE:1__, :2__, :PRIVAT__, :FIRMA__.
+		if (preg_match_all(WerkbankPricelist::PATTERN, (string) $html, $lists, PREG_SET_ORDER)) {
+			foreach ($lists as $list) {
+				if (!isset($values[$list[0]])) {
+					$values[$list[0]] = WerkbankPricelist::html($db, WerkbankPricelist::segmentOf(isset($list[1]) ? $list[1] : ''));
+				}
+				if (!in_array($list[0], $raw, true)) {
+					$raw[] = $list[0];
+				}
+			}
 		}
 		// A block placeholder alone in a paragraph replaces the paragraph (no <h3> inside <p>).
 		foreach ($raw as $key) {
@@ -251,14 +259,21 @@ class WerkbankVars
 		global $langs, $mysoc;
 		require_once DOL_DOCUMENT_ROOT.'/product/class/product.class.php';
 		$values = array();
-		if (!preg_match_all('/__ITTAB_PREIS:([A-Za-z0-9_.\-]+)__/', $html, $matches)) {
+		// __ITTAB_PREIS:<REF>__ and with a price segment __ITTAB_PREIS:<REF>:<1|2|PRIVAT|FIRMA>__.
+		if (!preg_match_all('/__ITTAB_PREIS:([A-Za-z0-9_.\-]+?)(?::(\d+|PRIVAT|FIRMA))?__/', $html, $matches, PREG_SET_ORDER)) {
 			return $values;
 		}
-		foreach (array_unique($matches[1]) as $ref) {
+		require_once __DIR__.'/werkbankpricelist.class.php';
+		foreach ($matches as $match) {
+			if (isset($values[$match[0]])) {
+				continue;
+			}
 			$product = new Product($db);
-			if ($product->fetch(0, $ref) > 0) {
-				$amount = !empty($mysoc->tva_assuj) ? (float) $product->price_ttc : (float) $product->price;
-				$values['__ITTAB_PREIS:'.$ref.'__'] = price($amount, 0, $langs, 1, -1, -1, 'auto');
+			if ($product->fetch(0, $match[1]) > 0) {
+				$segment = isset($match[2]) ? WerkbankPricelist::segmentOf($match[2]) : 0;
+				$both = WerkbankPricelist::priceIn($db, (int) $product->id, $product->price, $product->price_ttc, $segment);
+				$amount = !empty($mysoc->tva_assuj) ? $both[1] : $both[0];
+				$values[$match[0]] = price($amount, 0, $langs, 1, -1, -1, 'auto');
 			}
 		}
 		return $values;
@@ -272,7 +287,7 @@ class WerkbankVars
 	 */
 	public static function left($html)
 	{
-		preg_match_all('/__[A-Z][A-Z0-9_]*(?::[A-Za-z0-9_.\-]+)?__/', strip_tags((string) $html), $matches);
+		preg_match_all('/__[A-Z][A-Z0-9_]*(?::[A-Za-z0-9_.\-]+)*__/', strip_tags((string) $html), $matches);
 		return array_values(array_unique($matches[0]));
 	}
 }

@@ -143,6 +143,93 @@ $tag->del_type($month, Categorie::TYPE_PRODUCT);
 $check('taking a product out of a category moves it', strpos(WerkbankPricelist::html($db), 'PL Hosting') === false);
 $tag->add_type($month, Categorie::TYPE_PRODUCT);
 
+// 4. Price segments (#205): Segment 1 = Privat, 2 = Firma.
+require_once DOL_DOCUMENT_ROOT.'/core/class/extrafields.class.php';
+$extra = new ExtraFields($db);
+if (!WerkbankPricelist::hasDisplayField($db)) {
+	$extra->addExtraField('ittab_preisanzeige', 'WerkbankExtraPriceDisplay', 'select', 102, '', 'product', 0, 0, 'fest',
+		array('options' => array('fest' => 'fest', 'ab' => 'ab', 'angebot' => 'laut Angebot', 'nicht' => 'nicht in Preisliste')), 1, '', '1', '', '', '', 'ittabelanderpdf@ittabelanderpdf', 'isModEnabled("ittabelanderpdf")');
+}
+$check('the extra field "Preisanzeige" exists', WerkbankPricelist::hasDisplayField($db));
+$display = function ($item, $value) use ($db, $admin) {
+	$item->fetch($item->id);
+	$item->array_options['options_ittab_preisanzeige'] = $value;
+	$item->insertExtraFields();
+};
+$rabatte = $category('Rabatte');
+$rab = $product('PL-RAB', 'Treuerabatt', 5);
+$tag = new Categorie($db);
+$tag->fetch($rabatte);
+$tag->add_type($rab, Categorie::TYPE_PRODUCT);
+$from = $product('PL-AB', 'Netzwerk-Einrichtung', 390);
+$quote = $product('PL-ANG', 'Zuschlag nach Aufwand', 0);
+$hidden = $product('PL-NICHT', 'Nur intern', 80);
+$forgot = $product('PL-VERGESSEN', 'Ohne Firmenpreis', 15);
+foreach (array($from, $quote, $hidden, $forgot) as $item) {
+	$tag = new Categorie($db);
+	$tag->fetch($repair);
+	$tag->add_type($item, Categorie::TYPE_PRODUCT);
+}
+$display($from, 'ab');
+$display($quote, 'angebot');
+$display($hidden, 'nicht');
+rt_const($db, 'PRODUIT_MULTIPRICES', '1');
+rt_const($db, 'PRODUIT_MULTIPRICES_LIMIT', '2');
+$levels = array(array($diag, 29, 49), array($from, 390, 590), array($hidden, 80, 80), array($forgot, 15, 0), array($month, 9.9, 12), array($hour, 45, 60), array($rab, 5, 5));
+foreach ($levels as $entry) {
+	$entry[0]->updatePrice($entry[1], 'HT', $admin, '', 0, 1);
+	if ($entry[2] > 0) {
+		$entry[0]->updatePrice($entry[2], 'HT', $admin, '', 0, 2);
+	}
+}
+// A later price row of a segment replaces the earlier one.
+$diag->updatePrice(30, 'HT', $admin, '', 0, 1);
+$diag->updatePrice(49, 'HT', $admin, '', 0, 2);
+$private = WerkbankPricelist::html($db, WerkbankPricelist::segmentOf('PRIVAT'));
+$company = WerkbankPricelist::html($db, WerkbankPricelist::segmentOf('2'));
+$check('the right price per list', preg_match('/Fehlerdiagnose<\/strong>: 30,00 /u', $private) && preg_match('/Fehlerdiagnose<\/strong>: 49,00 /u', $company)
+	&& preg_match('/Webhosting<\/strong>: 9,90 [^<]*pro Monat/u', $private) && preg_match('/Webhosting<\/strong>: 12,00 [^<]*pro Monat/u', $company), strip_tags($private).' | '.strip_tags($company));
+$check('"ab" shows "ab 390,00 €", per segment', preg_match('/Netzwerk-Einrichtung<\/strong>: ab 390,00 /u', $private) && preg_match('/Netzwerk-Einrichtung<\/strong>: ab 590,00 /u', $company));
+$check('"laut Angebot" shows the text instead of a price', preg_match('/Zuschlag nach Aufwand<\/strong>: laut Angebot<\/li>/u', $private) && strpos($company, 'laut Angebot') !== false);
+$check('"nicht in Preisliste" and discounts never show', strpos($private.$company, 'Nur intern') === false && strpos($private.$company, 'Treuerabatt') === false);
+$check('a product without a company price is not in the company list', strpos($company, 'Ohne Firmenpreis') === false && strpos($private, 'Ohne Firmenpreis') !== false);
+$check('a forgotten company price is found', in_array('PL-VERGESSEN', WerkbankPricelist::forgottenPrices($db), true) && !in_array('PL-NICHT', WerkbankPricelist::forgottenPrices($db), true));
+rt_const($db, 'ITTABPDF_PRICELIST_CATEGORIES_2', (string) $repair);
+$only = WerkbankPricelist::html($db, 2);
+$check('categories per list', strpos($only, 'PL Hosting') === false && strpos($only, 'PL Reparatur') !== false && strpos(WerkbankPricelist::html($db, 1), 'PL Hosting') !== false);
+rt_const($db, 'ITTABPDF_PRICELIST_CATEGORIES_2', '');
+$check('Rabatte stay out of the report', !in_array('Rabatte', WerkbankPricelist::unlistedCategories($db), true));
+rt_const($db, 'ITTABPDF_PRICELIST_CATEGORIES', (string) $hosting);
+$check('a category in no list is reported', in_array('PL Reparatur', WerkbankPricelist::unlistedCategories($db), true));
+rt_const($db, 'ITTABPDF_PRICELIST_CATEGORIES', $hosting.','.$repair);
+$text = '<p>__ITTAB_PREISLISTE:PRIVAT__</p><p>__ITTAB_PREISLISTE:FIRMA__</p><p>Privat __ITTAB_PREIS:PL-DIAG:1__, Firma __ITTAB_PREIS:PL-DIAG:2__, normal __ITTAB_PREIS:PL-DIAG__.</p>';
+$filled = WerkbankVars::fill($text, WerkbankVars::values($db, null));
+$check('placeholders with a segment are filled', WerkbankVars::left($filled) === array() && strpos($filled, 'Privat 30,00') !== false && strpos($filled, 'Firma 49,00') !== false
+	&& strpos($filled, '<p><h3') === false, $filled);
+$plain = WerkbankVars::fill('<p>__ITTAB_PREISLISTE__</p>', WerkbankVars::values($db, null));
+$check('without a segment the list is segment 1', preg_match('/Fehlerdiagnose<\/strong>: 30,00 /u', $plain), $plain);
+// The two documents as the module ships them: PDFs written, the segment price change writes them again.
+foreach (array('privat' => 1, 'firma' => 2) as $name => $level) {
+	$doc = $store->bySlug('preisliste-'.$name);
+	$id = $store->save($doc ? (int) $doc->rowid : 0, array('slug' => 'preisliste-'.$name, 'title' => 'Preisliste '.($level === 1 ? 'Privatkunden' : 'Firmenkunden'), 'kind' => 'internal', 'public' => 0,
+		'text' => '<p>Alle Preise in Euro.</p><p>__ITTAB_PREISLISTE:'.$level.'__</p><p>Stand: __ITTAB_DATUM__</p>', 'position' => 96 + $level), $admin);
+	$store->release($id, 'Test', $admin);
+	$file = WerkbankUnterlagen::dir().'/preisliste-'.$name.'.pdf';
+	$check('PDF of the '.$name.' list', is_file($file));
+	copy($file, '/tmp/ittpdf-out/preisliste-'.$name.'.pdf');
+}
+$companyPdf = WerkbankUnterlagen::dir().'/preisliste-firma.pdf';
+$before = md5_file($companyPdf);
+sleep(1);
+$diag->updatePrice(55, 'HT', $admin, '', 0, 2);
+clearstatcache();
+$check('a price change in a segment writes the lists again', md5_file($companyPdf) !== $before);
+$diag->updatePrice(49, 'HT', $admin, '', 0, 2);
+// Without segments everything is as before.
+rt_const($db, 'PRODUIT_MULTIPRICES', '0');
+$off = WerkbankPricelist::html($db, 2);
+$check('without segments the normal price counts', WerkbankPricelist::segmentOf('FIRMA') === 0 && preg_match('/Fehlerdiagnose<\/strong>: \d+,00 /u', $off) && strpos($off, 'Ohne Firmenpreis') !== false);
+
 $failed = array_values(array_filter($checks, function ($entry) {
 	return !$entry['ok'];
 }));

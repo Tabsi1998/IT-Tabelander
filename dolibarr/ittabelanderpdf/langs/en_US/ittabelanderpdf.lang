@@ -134,6 +134,8 @@ WerkbankBatch = Batch
 WerkbankSignChecked = Checked: date, signature
 
 # Automatic e-mails
+WerkbankExtraPriceDisplay = Price display in the price list
+WerkbankExtraPriceDisplayHelp = fest (default), ab, laut Angebot or nicht in Preisliste. Products with price 0 and no choice stay hidden.
 WerkbankExtraDu = Informal address (Du)
 WerkbankDepositInvoiceNo = Down payment invoice no.
 WerkbankPaidAmount = Paid
@@ -583,6 +585,10 @@ WerkbankPricelistOthers = More services
 WerkbankPricelistDesc = Show the description under the label
 WerkbankPricelistAuto = Write the PDFs again when a product changes
 WerkbankPricelistHelp = The placeholder __ITTAB_PREISLISTE__ in a document (e.g. the price list) inserts the list, __ITTAB_PREIS:<reference>__ a single price. Such documents get today's date as "Stand".
+WerkbankPricelistSegmentsHelp = Works with price segments: __ITTAB_PREISLISTE:1__ (private) and __ITTAB_PREISLISTE:2__ (company), also :PRIVAT / :FIRMA; __ITTAB_PREIS:<reference>:<segment>__ for a single price. Without segments the normal price is used.
+WerkbankPricelistSegmentCats = Sections only for segment %s (empty = the general choice)
+WerkbankPricelistFrom = from
+WerkbankPricelistOnRequest = on request
 WerkbankPricelistRefresh = Write the documents with prices again now
 WerkbankPricelistWritten = %s documents with prices written again.
 WerkbankPricelistFailed = Not every document with prices could be written (see the log).
@@ -739,6 +745,8 @@ WerkbankCheckRulesOk = Every rule points to a released document that may be sent
 WerkbankCheckPricelist = Price list
 WerkbankCheckPricelistNone = A document uses __ITTAB_PREISLISTE__, but no product category is chosen.
 WerkbankCheckPricelistOk = %s categories chosen.
+WerkbankCheckPricelistForgotten = %s products for sale have price 0 in a company segment but not in segment 1 (forgotten company price?): %s
+WerkbankCheckPricelistUnlisted = Categories with products for sale that appear in no price list: %s
 WerkbankCheckPricelistUnused = No document uses the price list.
 WerkbankCheckCollector = E-mail collector
 WerkbankCheckCollectorOk = %s active collectors.

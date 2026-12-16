@@ -39,7 +39,7 @@ class modITTabelanderPDF extends DolibarrModules
 		$this->descriptionlong = 'ModuleITTabelanderPDFDescLong';
 		$this->editor_name = 'IT-Tabelander';
 		$this->editor_url = 'https://it.tabelander.co.at';
-		$this->version = '2.1.0';
+		$this->version = '2.2.0';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'pdf';
 
@@ -99,8 +99,8 @@ class modITTabelanderPDF extends DolibarrModules
 			10 => array('ITTABPDF_UNTERLAGEN_DIR', 'chaine', 'IT-Tabelander/Unterlagen', 'ECM folder of the company documents (Unterlagen)', 0, 'current', 0),
 			11 => array('ITTABPDF_UNTERLAGEN_AUTO', 'chaine', '1', 'Write the PDF of a company document when its article is released or changed', 0, 'current', 0),
 			// Default attachments of the mail form, file names in the folder; missing files are skipped.
-			12 => array('ITTABPDF_DOCS_PROPAL_SEND_B2B', 'chaine', 'agb-unternehmer.pdf', 'Company documents attached to proposal e-mails to companies', 0, 'current', 0),
-			13 => array('ITTABPDF_DOCS_PROPAL_SEND_B2C', 'chaine', 'nutzungsbedingungen.pdf,widerruf.pdf', 'Company documents attached to proposal e-mails to private customers', 0, 'current', 0),
+			12 => array('ITTABPDF_DOCS_PROPAL_SEND_B2B', 'chaine', 'agb-unternehmer.pdf,preisliste-firma.pdf', 'Company documents attached to proposal e-mails to companies', 0, 'current', 0),
+			13 => array('ITTABPDF_DOCS_PROPAL_SEND_B2C', 'chaine', 'nutzungsbedingungen.pdf,widerruf.pdf,preisliste-privat.pdf', 'Company documents attached to proposal e-mails to private customers', 0, 'current', 0),
 			14 => array('ITTABPDF_QS_BLOCK_CLOSE', 'chaine', '1', 'An intervention cannot be closed while a QS of it has required points open', 0, 'current', 0),
 			15 => array('ITTABPDF_QS_APPEND_WORKREPORT', 'chaine', '0', 'Put the test reports behind the work report PDF', 0, 'current', 0),
 			16 => array('ITTABPDF_DOCS_CONTRACT_CHECK', 'chaine', 'warn', 'Activating a contract line without its required documents: off, warn or block', 0, 'current', 0),
@@ -234,6 +234,11 @@ class modITTabelanderPDF extends DolibarrModules
 		if ($this->db->DDLListTables($GLOBALS['conf']->db->name, MAIN_DB_PREFIX.'knowledgemanagement_knowledgerecord_extrafields')) {
 			$fields[] = array('ittab_slug', 'WerkbankExtraSlug', 'varchar', 100, '64', 'knowledgemanagement_knowledgerecord', '', 'WerkbankExtraSlugHelp');
 		}
+		// How a product shows in the price list (#205); the table exists once products are on.
+		if ($this->db->DDLListTables($GLOBALS['conf']->db->name, MAIN_DB_PREFIX.'product_extrafields')) {
+			$fields[] = array('ittab_preisanzeige', 'WerkbankExtraPriceDisplay', 'select', 102, '', 'product', 'fest', 'WerkbankExtraPriceDisplayHelp',
+				array('options' => array('fest' => 'fest', 'ab' => 'ab', 'angebot' => 'laut Angebot', 'nicht' => 'nicht in Preisliste')));
+		}
 		// Device data for the intake slip, on tickets (requests come in as tickets).
 		// Yes/no as a select: "not asked yet" stays empty, unlike a boolean.
 		if ($this->db->DDLListTables($GLOBALS['conf']->db->name, MAIN_DB_PREFIX.'ticket_extrafields')) {
@@ -260,7 +265,7 @@ class modITTabelanderPDF extends DolibarrModules
 			}
 		}
 		foreach ($fields as $field) {
-			$result = $extrafields->addExtraField($field[0], $field[1], $field[2], $field[3], $field[4], $field[5], 0, 0, $field[6], '', 1, '', '1', isset($field[7]) ? $field[7] : '', '', '', 'ittabelanderpdf@ittabelanderpdf', 'isModEnabled("ittabelanderpdf")');
+			$result = $extrafields->addExtraField($field[0], $field[1], $field[2], $field[3], $field[4], $field[5], 0, 0, $field[6], isset($field[8]) ? $field[8] : '', 1, '', '1', isset($field[7]) ? $field[7] : '', '', '', 'ittabelanderpdf@ittabelanderpdf', 'isModEnabled("ittabelanderpdf")');
 			if ($result < 0) {
 				$this->error = $extrafields->error;
 				return -1;

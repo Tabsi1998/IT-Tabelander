@@ -2,7 +2,7 @@
 
 Belege im Werkbank-Design von IT-Tabelander, mit den echten Markenschriften, dazu passende E-Mail-Vorlagen und ein verzögerter, abbrechbarer automatischer Versand.
 
-Modulnummer **756230** · Version 2.1.0 · getestet mit Dolibarr 23.0.3 (PHP 8.2) · Mindestversion Dolibarr 21, PHP 7.4
+Modulnummer **756230** · Version 2.2.0 · getestet mit Dolibarr 23.0.3 (PHP 8.2) · Mindestversion Dolibarr 21, PHP 7.4
 
 ![Entwurf](docs/entwurf/mockup.png)
 
@@ -92,6 +92,9 @@ Unternehmensunterlagen und Rechtstexte sind ein eigener Bereich des Moduls (Men�
 ## Preisliste aus den Produkten
 
 - **Platzhalter `__ITTAB_PREISLISTE__`** in einer Unterlage (mitgeliefert: `docs/unterlagen/preisliste.html`) setzt die Preisliste aus Dolibarr ein: je gewählter **Produkt-Kategorie** ein Abschnitt (Reihenfolge des Kategorienbaums), darin „Bezeichnung: Preis“ mit Einheit („pro Stunde“, „pro Monat“, „pro km“ aus Einheit oder Dauer der Leistung). Nur Produkte/Leistungen **im Verkauf** und mit Preis **über 0 €** (Vorlagezeilen wie „Festpreis nach Angebot“ fallen weg).
+- **Preissegmente (ab 2.2.0):** Ist in Dolibarr „Mehrere Preissegmente pro Produkt/Leistung“ an (Segment 1 = Privat, 2 = Firma), gibt es die Liste je Segment: `__ITTAB_PREISLISTE:1__` / `:2__` (auch `:PRIVAT__` / `:FIRMA__`), einzelne Preise mit `__ITTAB_PREIS:<Referenz>:<Segment>__`. Der Preis ist der letzte Eintrag des Segments (`llx_product_price`). Ohne Angabe gilt Segment 1, ohne eingeschaltete Segmente der normale Preis. Mitgeliefert: `preisliste-privat.html` und `preisliste-firma.html`; `preisliste.html` bleibt für alte Links und Fassungen. Als Vorgabe hängt der Angebotsversand der Firma die Firmen-Liste, der Privatperson die Privat-Liste an (nur bei neuer Aktivierung; bestehende Auswahl bleibt).
+- **Preisanzeige je Artikel:** Zusatzfeld „Preisanzeige in der Preisliste“ am Produkt: `fest` (Standard), `ab` (zeigt „ab 390,00 €“), `laut Angebot` (Text statt Preis), `nicht in Preisliste`. Artikel mit Preis 0 und ohne Auswahl bleiben ausgeblendet. Produkte der Kategorien „Rabatte“ und „Material“ erscheinen nie, außer die Kategorie wird ausdrücklich gewählt.
+- **Systemcheck:** warnt bei einem verkaufbaren Artikel mit Preis 0 im Firmen-Segment (aber Preis in Segment 1) und bei Kategorien mit verkaufbaren Artikeln, die in keiner Liste vorkommen.
 - **Einstellungen** → IT-Tabelander PDF → Allgemein → „Preisliste aus den Produkten“: Kategorien wählen (ein-/ausblenden je Kategorie), Abschnitt „Weitere Leistungen“ für Produkte ohne gewählte Kategorie, Beschreibung zeigen, automatisch neu erzeugen (Vorgabe an). Knopf „Preis-Unterlagen jetzt neu erzeugen“.
 - **Automatisch:** Ändert sich ein Produkt (Preis, Bezeichnung, im Verkauf, Kategorie), schreibt das Modul jede freigegebene Unterlage mit `__ITTAB_PREISLISTE__` oder `__ITTAB_PREIS:<Referenz>__` neu, **Stand heute**. Die Archiv-Kopie der freigegebenen Version bleibt, wie sie war.
 - Platzhalter der Firma und `__ITTAB_DATUM__` gelten jetzt auch in allgemeinen Unterlagen.

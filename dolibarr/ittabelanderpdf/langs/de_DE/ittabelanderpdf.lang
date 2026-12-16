@@ -134,6 +134,8 @@ WerkbankBatch = Charge
 WerkbankSignChecked = Geprüft: Datum, Unterschrift
 
 # Automatic e-mails
+WerkbankExtraPriceDisplay = Preisanzeige in der Preisliste
+WerkbankExtraPriceDisplayHelp = fest (Standard), ab, laut Angebot oder nicht in Preisliste. Artikel mit Preis 0 und ohne Auswahl bleiben ausgeblendet.
 WerkbankExtraDu = Anrede per Du
 WerkbankDepositInvoiceNo = Anzahlungsrechnung Nr.
 WerkbankPaidAmount = Bezahlt
@@ -583,6 +585,10 @@ WerkbankPricelistOthers = Weitere Leistungen
 WerkbankPricelistDesc = Beschreibung unter der Bezeichnung zeigen
 WerkbankPricelistAuto = PDFs automatisch neu erzeugen, wenn sich ein Produkt ändert
 WerkbankPricelistHelp = Der Platzhalter __ITTAB_PREISLISTE__ in einer Unterlage (z. B. Preisliste) setzt die Liste ein, __ITTAB_PREIS:<Referenz>__ einen einzelnen Preis. Solche Unterlagen bekommen als Stand das heutige Datum.
+WerkbankPricelistSegmentsHelp = Gilt für Preissegmente: __ITTAB_PREISLISTE:1__ (Privat) und __ITTAB_PREISLISTE:2__ (Firma), auch __ITTAB_PREISLISTE:PRIVAT__ / :FIRMA__; __ITTAB_PREIS:<Referenz>:<Segment>__ für einen einzelnen Preis. Ohne Segmente gilt der normale Preis.
+WerkbankPricelistSegmentCats = Abschnitte nur für Segment %s (leer = allgemeine Auswahl)
+WerkbankPricelistFrom = ab
+WerkbankPricelistOnRequest = laut Angebot
 WerkbankPricelistRefresh = Preis-Unterlagen jetzt neu erzeugen
 WerkbankPricelistWritten = %s Unterlagen mit Preisen neu erzeugt.
 WerkbankPricelistFailed = Nicht alle Unterlagen mit Preisen ließen sich erzeugen (Protokoll).
@@ -739,6 +745,8 @@ WerkbankCheckRulesOk = Jede Regel zeigt auf eine freigegebene, versendbare Unter
 WerkbankCheckPricelist = Preisliste
 WerkbankCheckPricelistNone = Eine Unterlage nutzt __ITTAB_PREISLISTE__, aber keine Produkt-Kategorie ist gewählt.
 WerkbankCheckPricelistOk = %s Kategorien gewählt.
+WerkbankCheckPricelistForgotten = %s verkaufbare Artikel haben in einem Firmen-Segment den Preis 0, im Segment 1 aber nicht (vergessener Firmenpreis?): %s
+WerkbankCheckPricelistUnlisted = Kategorien mit verkaufbaren Artikeln, die in keiner Preisliste vorkommen: %s
 WerkbankCheckPricelistUnused = Keine Unterlage nutzt die Preisliste.
 WerkbankCheckCollector = E-Mail-Sammler
 WerkbankCheckCollectorOk = %s aktive Sammler.
