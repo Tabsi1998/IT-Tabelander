@@ -11,6 +11,7 @@ import ServiceEditor from "./pages/ServiceEditor.jsx";
 import Services from "./pages/Services.jsx";
 import Technik from "./pages/Technik.jsx";
 import Texts from "./pages/Texts.jsx";
+import WebsiteEstimate from "./pages/WebsiteEstimate.jsx";
 import { SessionProvider, useSession } from "./session.jsx";
 
 function Pages() {
@@ -30,6 +31,7 @@ function Pages() {
           <Route path="texte" element={<Texts />} />
           <Route path="leistungen" element={<Services />} />
           <Route path="leistungen/:id" element={<ServiceEditor />} />
+          <Route path="website-kosten" element={<WebsiteEstimate />} />
           <Route path="galerie" element={<Gallery />} />
           <Route path="bewertungen" element={<Reviews />} />
           <Route path="dolibarr" element={<Dolibarr />} />

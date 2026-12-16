@@ -8,6 +8,7 @@ export const NAV = [
   { to: "/admin", label: "Übersicht", end: true },
   { to: "/admin/texte", label: "Texte" },
   { to: "/admin/leistungen", label: "Leistungen" },
+  { to: "/admin/website-kosten", label: "Website-Kosten" },
   { to: "/admin/galerie", label: "Galerie" },
   { to: "/admin/bewertungen", label: "Bewertungen" },
   { to: "/admin/dolibarr", label: "Dolibarr", badge: "waiting" },

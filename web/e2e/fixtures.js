@@ -31,11 +31,30 @@ export function reviews(count) {
   }));
 }
 
+// The cost estimator as /api/website-estimate gives it once switched on (#200).
+export const ESTIMATOR = {
+  enabled: true, max_pages: 50, included_pages: 1, page: { min: 80, max: 150 },
+  kinds: [
+    { key: "onepager", label: "Onepager", hint: "Eine Seite, alles Wichtige auf einen Blick.", min: 500, max: 900 },
+    { key: "business", label: "Firmenwebsite", hint: "Mehrere Seiten.", min: 1200, max: 2500 },
+    { key: "shop", label: "Online-Shop", hint: "Produkte, Warenkorb und Bezahlung.", min: 2500, max: 5000 },
+  ],
+  features: [
+    { key: "contact_form", label: "Kontaktformular", hint: "", min: 50, max: 120 },
+    { key: "multilingual", label: "Mehrsprachig", hint: "Zum Beispiel Deutsch und Englisch.", min: 300, max: 700 },
+    { key: "blog", label: "Blog oder News", hint: "", min: 200, max: 500 },
+  ],
+  maintenance: [
+    { key: "none", label: "Keine Wartung", hint: "", min: 0, max: 0 },
+    { key: "basic", label: "Updates und Sicherung", hint: "", min: 20, max: 40 },
+  ],
+};
+
 // The personal link from the review request mail (#71): /bewertung#<token>.
 export const REVIEW_LINK = "Beispiel-Link-nur-fuer-Tests-000000000000";
 
 /** Answers every /api request of the page; `sent` records what the page posted. */
-export async function mockApi(page, { gallery = 3, reviewCount = 3, legal = {}, portal = false } = {}) {
+export async function mockApi(page, { gallery = 3, reviewCount = 3, legal = {}, portal = false, estimator = false } = {}) {
   const sent = [];
   const json = (route, body, statusCode = 200) => route.fulfill({ status: statusCode, contentType: "application/json", body: JSON.stringify(body) });
   await page.route("**/api/**", async (route) => {
@@ -53,6 +72,7 @@ export async function mockApi(page, { gallery = 3, reviewCount = 3, legal = {}, 
       return json(route, { canonical_base_url: "https://it.tabelander.co.at", google_review_url: "https://g.page/r/bewerten", portal_enabled: portal });
     }
     if (path === "/services") return json(route, SERVICES);
+    if (path === "/website-estimate") return json(route, estimator ? ESTIMATOR : { enabled: false });
     if (path === "/gallery") return json(route, { items: photos(gallery) });
     if (path === "/reviews") return json(route, { reviews: reviews(reviewCount), average: reviewCount ? 5 : null, count: reviewCount });
     if (path.startsWith("/legal/")) {

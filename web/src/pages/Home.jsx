@@ -12,6 +12,7 @@ import Hero from "../sections/Hero.jsx";
 import Process from "../sections/Process.jsx";
 import Reviews from "../sections/Reviews.jsx";
 import Services from "../sections/Services.jsx";
+import WebsiteEstimate from "../sections/WebsiteEstimate.jsx";
 import Workshop from "../sections/Workshop.jsx";
 
 function scrollTo(id) {
@@ -27,6 +28,7 @@ export default function Home() {
   const gallery = useApi("/gallery");
   const reviews = useApi("/reviews");
   const faq = useApi("/faqs");
+  const estimator = useApi("/website-estimate");
 
   const askedTab = search.get("kontakt");
   const [tab, setTab] = useState(CONTACT_TABS.some((item) => item.key === askedTab) ? askedTab : "nachricht");
@@ -50,6 +52,7 @@ export default function Home() {
   const faqItems = Array.isArray(faq.data) ? faq.data : [];
   const sections = [
     { key: "leistungen", label: "Leistungen" },
+    ...(estimator.data?.enabled ? [{ key: "website-kosten", label: "Website-Kosten" }] : []),
     { key: "ablauf", label: "Ablauf" },
     ...(galleryItems.length ? [{ key: "werkstatt", label: "Werkstatt" }] : []),
     ...(reviewCount ? [{ key: "bewertungen", label: "Bewertungen" }] : []),
@@ -67,6 +70,7 @@ export default function Home() {
       <main id="inhalt">
         <Hero />
         <Services initialSlug={slug} />
+        <WebsiteEstimate config={estimator.data} />
         <Process />
         <Workshop items={galleryItems} />
         <Reviews data={reviews.data} googleUrl={settings.google_review_url} />

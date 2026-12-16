@@ -261,6 +261,38 @@ class TestInquiries:
 
 
 # ---------------- Legacy contact inbox ----------------
+class TestWebsiteEstimate:
+    """The cost estimator (#200): placeholders never public, admin only."""
+
+    def test_admin_only_and_off_with_placeholders(self, api_client, admin_client):
+        assert api_client.get(f"{BASE_URL}/api/admin/website-estimate", timeout=30).status_code == 401
+        current = admin_client.get(f"{BASE_URL}/api/admin/website-estimate", timeout=30)
+        assert current.status_code == 200
+        config = current.json()
+        try:
+            refused = admin_client.put(f"{BASE_URL}/api/admin/website-estimate",
+                                       json={**config, "enabled": True, "confirmed": False}, timeout=30)
+            assert refused.status_code == 422
+            saved = admin_client.put(f"{BASE_URL}/api/admin/website-estimate",
+                                     json={**config, "enabled": True, "confirmed": True}, timeout=30)
+            assert saved.status_code == 200, saved.text
+            public = api_client.get(f"{BASE_URL}/api/website-estimate", timeout=30).json()
+            assert public["enabled"] is True
+            assert [item["key"] for item in public["kinds"]] == [item["key"] for item in config["kinds"]]
+            assert "confirmed" not in public and "updated_by" not in public
+            payload = {"request_id": f"kosten-{uuid.uuid4().hex[:12]}", "request_type": "website",
+                       "description": "Anfrage aus dem Kosten-Schätzer.", "consent": True,
+                       "contact": {"name": "Test Schätzer", "email": "schaetzer@example.com"},
+                       "website": {"kind": "business", "pages": 3, "features": ["seo"], "maintenance": "basic"}}
+            created = api_client.post(f"{BASE_URL}/api/inquiries", json=payload, timeout=30)
+            assert created.status_code == 200, created.text
+            assert "website_estimate" not in created.json()
+        finally:
+            admin_client.put(f"{BASE_URL}/api/admin/website-estimate",
+                             json={**config, "enabled": False, "confirmed": config["confirmed"]}, timeout=30)
+        assert api_client.get(f"{BASE_URL}/api/website-estimate", timeout=30).json() == {"enabled": False}
+
+
 class TestContact:
     def test_contact_message_is_kept_until_dolibarr_takes_it(self, api_client, admin_client):
         """#42: without Dolibarr (as here) the message is stored and queued."""
