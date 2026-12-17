@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.4.0] - 2026-12-17
+
+Setup checklist (#209, from the checklist of #92).
+
+- New setup tab "Inbetriebnahme" (admins only): what the website needs in Dolibarr, checked by the module itself, each with its state and a link to fix it: modules on (third parties, tickets, agenda, proposals, invoices, knowledge base, categories, REST API, ECM), the website user and its rights, `API_LOGINS_ALLOWED_FOR_GET_COMPANY` and `API_LOGINS_ALLOWED_FOR_CONST_READ` naming that user, the extra fields `abholbereit` (ticket) and `kundenbereich_gesperrt` (third party) as checkboxes, the ticket module (notification to the workshop, sender, public interface on with the website's `/status/` page), a knowledge base category with released FAQ articles, legal texts released, a PDF behind every proposal, the customer area switch and the cron job.
+- Steps Dolibarr cannot see (website contents, trying the customer area, printing a label, a test inquiry, blocking Dolibarr from outside later) are ticked off by hand; date and user are kept in `ITTABPDF_SETUP_DONE`. A summary on top counts what is still open.
+- The page reads only; the ticks are the one thing it writes.
+
 ## [2.3.0] - 2026-12-16
 
 Price model 2027 (#206).

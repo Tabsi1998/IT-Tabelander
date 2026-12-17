@@ -115,7 +115,7 @@ class WerkbankSystemCheck
 	/**
 	 * @return array<int,array<string,string>>
 	 */
-	private function apiUser()
+	public function apiUser()
 	{
 		global $langs;
 		$users = $this->apiUsers();
@@ -148,7 +148,7 @@ class WerkbankSystemCheck
 	/**
 	 * @return array<string,string>
 	 */
-	private function cron()
+	public function cron()
 	{
 		global $langs;
 		$resql = $this->db->query("SELECT rowid, status, datelastrun FROM ".MAIN_DB_PREFIX."cronjob WHERE objectname = 'WerkbankMailQueue' AND methodename = 'runCron'");
@@ -210,7 +210,7 @@ class WerkbankSystemCheck
 	/**
 	 * @return array<int,array<string,string>>
 	 */
-	private function legal()
+	public function legal()
 	{
 		global $langs;
 		require_once __DIR__.'/werkbankdoc.class.php';

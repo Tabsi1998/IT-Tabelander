@@ -407,6 +407,11 @@ werden ausdrücklich nicht in Git aufgenommen.
 
 Die Bezeichnungen sind die der deutschen Oberfläche von Dolibarr 23 und 24 (sie sind gleich).
 
+Ob alles eingeschaltet ist, zeigt das Dolibarr-Modul ab 2.4.0 unter
+**Einstellungen → Module → IT-Tabelander PDF → Inbetriebnahme**: je Schritt
+„eingeschaltet“ oder was fehlt, mit Link zum Beheben. Was Dolibarr nicht sehen
+kann (Inhalte der Website, Tests), hakst du dort ab.
+
 1. Unter **Einstellungen → Module/Anwendungen** aktivieren: **Geschäftspartner**,
    **Tickets**, **Agenda (Ereignisse/Termine)**, **Angebote**, **Rechnungen**,
    **Wissensmanagement-System**, **Kategorien**, **REST-API** und
