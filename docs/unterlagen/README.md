@@ -33,7 +33,7 @@ eigene Fassungen in einfacher Sprache, keine Abschriften.
 | `geraeteannahme-bausteine.html` | Geräteannahmeschein – Textbausteine | Privatkunden (ein Baustein für Firmen) | Du | Unterlagen | nein, Text für das Modul | `geraeteannahme-bausteine` | empfohlen |
 | `qs-checklisten.html` | Qualitätsprüfung – Checklisten je Auftragsart | intern | – | Unterlagen | nein | `qs-checklisten` | nicht nötig |
 | `firmendatenblatt.html` | Firmendatenblatt IT-Tabelander | Firmenkunden (Lieferantenanlage) | neutral | Unterlagen | auf Anfrage | `firmendatenblatt` | nicht nötig |
-| `preisliste.html` | Preisliste IT-Tabelander | intern (ohne Segment: Segment 1 bzw. der normale Preis); bleibt für alte Links und Fassungen | neutral | Unterlagen | **nein** | `preisliste` | nicht nötig |
+| `preisliste.html` | Preisliste IT-Tabelander (alt, ersetzt durch Firmen- und Privatliste) | intern (ohne Segment: Segment 1 bzw. der normale Preis); bleibt für alte Links und Fassungen | neutral | Unterlagen | **nein** | `preisliste` | nicht nötig |
 | `preisliste-privat.html` | Preisliste Privatkunden | Privatkunden (Preissegment 1), wird an Angebote an Privatpersonen gehängt | Du | Unterlagen | **nein** | `preisliste-privat` | nicht nötig |
 | `preisliste-firma.html` | Preisliste Firmenkunden | Firmenkunden (Preissegment 2), wird an Angebote an Firmen gehängt | Sie | Unterlagen | **nein** | `preisliste-firma` | nicht nötig |
 

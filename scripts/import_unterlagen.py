@@ -354,7 +354,9 @@ def fetch_drafts(api: Dolibarr, documents: list[Document], slugs: list[str], dry
             errors += 1
             print(f"FEHLER {slug}: " + ("keine Datei in docs/unterlagen" if document is None else "kein Entwurf in Dolibarr"), file=out)
             continue
-        title, body = str(draft.get("title") or "").strip(), str(draft.get("text") or "").strip()
+        title = str(draft.get("title") or "").strip()
+        # The editor stores CRLF; the repository keeps LF.
+        body = str(draft.get("text") or "").replace("\r\n", "\n").replace("\r", "\n").strip()
         if _same(title, document.title) and _same(body, document.body):
             print(f"{slug}: unverändert", file=out)
             continue
