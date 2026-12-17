@@ -16,7 +16,7 @@ from fastapi import FastAPI, HTTPException, Request  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response  # noqa: E402
 
-from app import handover, review_invites, site_data, website  # noqa: E402
+from app import google_reviews, handover, review_invites, site_data, website  # noqa: E402
 from app.db import close_client, get_db, now_utc  # noqa: E402
 from app.seed import run_all_seeds  # noqa: E402
 from app.routers import (auth, dashboard, dolibarr_router,  # noqa: E402
@@ -224,6 +224,10 @@ async def maintenance_loop(startup_cutoff) -> None:
             invites = await review_invites.run()
             if invites["sent"] or invites["failed"]:
                 logger.info("Review requests: %s", invites)
+            # Google reviews every six hours, only with the values in .env (#86).
+            fetched = await google_reviews.run()
+            if fetched["added"]:
+                logger.info("Google reviews waiting for release: %s", fetched["added"])
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001
