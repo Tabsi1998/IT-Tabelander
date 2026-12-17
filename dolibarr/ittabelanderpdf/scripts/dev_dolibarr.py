@@ -1302,11 +1302,14 @@ def betrieb() -> None:
     base = "/custom/ittabelanderpdf/admin"
     html = get(f"{base}/check.php")
     check("system check page lists the checks with a way to fix them", "Systemcheck" in html and "check-cron" in html and "beheben" in html)
+    html = get(f"{base}/inbetriebnahme.php")
+    check("setup checklist tab shows what is on and the steps to tick off", "Inbetriebnahme" in html and "setup-modules" in html
+          and "setup-ticket" in html and "setup-manual-label" in html and "Abhaken" in html and "setup-summary" in html)
     html = get(f"{base}/help.php")
     check("help tab explains the daily work", "Unterlagen an einen Kunden schicken" in html and "Wenn etwas nicht geht" in html)
     html = get(f"{base}/rollout.php")
     check("rollout tab shows the texts and their state", "TICKET_MESSAGE_MAIL_INTRO" in html and "Mahnwesen - 1. Mahnung" in html and "askrollout" in html)
-    for path in ("check.php", "help.php", "rollout.php", "setup.php", "docrules.php", "werkstatt.php"):
+    for path in ("check.php", "inbetriebnahme.php", "help.php", "rollout.php", "setup.php", "docrules.php", "werkstatt.php"):
         html = get(f"{base}/{path}")
         check(f"{path}: no dropdown menus", "dropdown-holder" not in html)
 

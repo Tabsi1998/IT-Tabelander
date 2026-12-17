@@ -29,6 +29,7 @@ function ittabpdf_admin_prepare_head()
 	$head[] = array(dol_buildpath('/ittabelanderpdf/admin/monatsbericht.php', 1), $langs->trans('WerkbankSetupTabReport'), 'report');
 	if ($user->admin) {
 		$head[] = array(dol_buildpath('/ittabelanderpdf/admin/rollout.php', 1), $langs->trans('WerkbankSetupTabRollout'), 'rollout');
+		$head[] = array(dol_buildpath('/ittabelanderpdf/admin/inbetriebnahme.php', 1), $langs->trans('WerkbankSetupTabSetupCheck'), 'setupcheck');
 		$head[] = array(dol_buildpath('/ittabelanderpdf/admin/check.php', 1), $langs->trans('WerkbankSetupTabCheck'), 'check');
 	}
 	$head[] = array(dol_buildpath('/ittabelanderpdf/admin/help.php', 1), $langs->trans('WerkbankSetupTabHelp'), 'help');

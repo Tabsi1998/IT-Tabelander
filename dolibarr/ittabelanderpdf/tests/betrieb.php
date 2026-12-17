@@ -120,6 +120,111 @@ if (!function_exists('testSqlAndScriptInject')) {
 $check('the texts pass the WAF', !testSqlAndScriptInject($plan['tpl:mahnung-1']['new'], 0) && !testSqlAndScriptInject(WerkbankRollout::ticketIntro(), 0));
 rt_exec($db, "DELETE FROM ".MAIN_DB_PREFIX."c_email_templates WHERE label LIKE 'Mahnwesen - %'");
 
+// 3. Setup checklist (#209): what is on, what is missing, ticks by hand.
+dol_include_once('/ittabelanderpdf/class/werkbanksetupcheck.class.php');
+require_once DOL_DOCUMENT_ROOT.'/core/class/extrafields.class.php';
+rt_modules(array('modTicket'));
+$setup = new WerkbankSetupCheck($db);
+$setupItem = function ($key) use ($setup) {
+	foreach ($setup->automatic() as $item) {
+		if ($item['key'] === $key) {
+			return $item;
+		}
+	}
+	return array('state' => '', 'title' => '', 'detail' => '', 'link' => '');
+};
+$items = $setup->automatic();
+$keys = array_column($items, 'key');
+$check('setup checklist covers modules, website user, API logins, extra fields, ticket, FAQ, legal texts, terms, customer area, cron',
+	!array_diff(array('modules', 'apilogins', 'field-abholbereit', 'field-kundenbereich_gesperrt', 'ticket', 'faq', 'legal', 'terms', 'portal', 'cron'), $keys)
+	&& (bool) preg_grep('/^api$/', $keys), implode(',', $keys));
+$check('every setup item has a state, an explanation and a link', !array_filter($items, function ($item) {
+	return !in_array($item['state'], array('ok', 'warn', 'error'), true) || $item['detail'] === '' || $item['link'] === '';
+}));
+$modules = $setupItem('modules');
+$check('modules: state and the missing ones named', $modules['state'] === 'ok' ? strpos($modules['detail'], 'Alle') !== false : strpos($modules['detail'], 'Nicht eingeschaltet') !== false, $modules['detail']);
+
+// Extra fields: missing is an error, a checkbox is fine, another type a warning.
+$fieldRows = function () use ($db) {
+	return (int) rt_value($db, "SELECT COUNT(*) FROM ".MAIN_DB_PREFIX."extrafields WHERE (elementtype = 'ticket' AND name = 'abholbereit') OR (elementtype = 'societe' AND name = 'kundenbereich_gesperrt')");
+};
+$hadFields = $fieldRows();
+$extra = new ExtraFields($db);
+if ($hadFields === 0) {
+	$check('extra field missing: an error with its code', $setupItem('field-abholbereit')['state'] === 'error' && strpos($setupItem('field-abholbereit')['detail'], 'abholbereit') !== false);
+	$extra->addExtraField('abholbereit', 'Gerät abholbereit', 'boolean', 100, '', 'ticket');
+	$extra->addExtraField('kundenbereich_gesperrt', 'Kundenbereich gesperrt', 'varchar', 100, '10', 'societe');
+	$check('extra field as checkbox: fine', $setupItem('field-abholbereit')['state'] === 'ok', $setupItem('field-abholbereit')['detail']);
+	$check('extra field of another type: a warning naming the type', $setupItem('field-kundenbereich_gesperrt')['state'] === 'warn'
+		&& strpos($setupItem('field-kundenbereich_gesperrt')['detail'], 'varchar') !== false, $setupItem('field-kundenbereich_gesperrt')['detail']);
+	$extra->delete('abholbereit', 'ticket');
+	$extra->delete('kundenbereich_gesperrt', 'societe');
+} else {
+	$check('extra fields of the fixtures are checked', in_array($setupItem('field-abholbereit')['state'], array('ok', 'warn'), true));
+}
+
+// Ticket module: each missing setting named, all set is fine.
+$saved = array();
+foreach (array('TICKET_NOTIFICATION_EMAIL_TO', 'TICKET_NOTIFICATION_EMAIL_FROM', 'TICKET_ENABLE_PUBLIC_INTERFACE', 'TICKET_URL_PUBLIC_INTERFACE') as $const) {
+	$saved[$const] = getDolGlobalString($const);
+}
+rt_const($db, 'TICKET_NOTIFICATION_EMAIL_TO', '');
+rt_const($db, 'TICKET_NOTIFICATION_EMAIL_FROM', 'werkstatt@example.invalid');
+rt_const($db, 'TICKET_ENABLE_PUBLIC_INTERFACE', '1');
+rt_const($db, 'TICKET_URL_PUBLIC_INTERFACE', 'https://erp.example.invalid/public/ticket/');
+$ticket = $setupItem('ticket');
+$check('ticket: missing notification and a status URL not on the website are named', $ticket['state'] === 'warn'
+	&& strpos($ticket['detail'], 'Werkstatt') !== false && strpos($ticket['detail'], '/status/') !== false && strpos($ticket['detail'], 'Absender') === false, $ticket['detail']);
+rt_const($db, 'TICKET_NOTIFICATION_EMAIL_TO', 'werkstatt@example.invalid');
+rt_const($db, 'TICKET_URL_PUBLIC_INTERFACE', 'https://www.example.invalid/status/');
+$check('ticket: everything set is fine', $setupItem('ticket')['state'] === 'ok', $setupItem('ticket')['detail']);
+foreach ($saved as $const => $value) {
+	rt_const($db, $const, $value);
+}
+
+// API_LOGINS_*: must name the website user.
+$savedLogins = array();
+foreach (WerkbankSetupCheck::API_LOGINS as $const) {
+	$savedLogins[$const] = getDolGlobalString($const);
+	rt_const($db, $const, 'jemand');
+}
+rt_exec($db, "UPDATE ".MAIN_DB_PREFIX."user SET api_key = NULL WHERE admin = 0");
+rt_exec($db, "UPDATE ".MAIN_DB_PREFIX."user SET api_key = 'checkkeycheckweb' WHERE login = 'checkweb'");
+$logins = $setupItem('apilogins');
+$check('API logins without the website user: a warning naming user and constants', $logins['state'] === 'warn'
+	&& strpos($logins['detail'], 'checkweb') !== false && strpos($logins['detail'], 'API_LOGINS_ALLOWED_FOR_CONST_READ') !== false, $logins['detail']);
+foreach (WerkbankSetupCheck::API_LOGINS as $const) {
+	rt_const($db, $const, 'jemand, checkweb');
+}
+$check('API logins naming the website user: fine', $setupItem('apilogins')['state'] === 'ok', $setupItem('apilogins')['detail']);
+rt_exec($db, "UPDATE ".MAIN_DB_PREFIX."user SET api_key = NULL WHERE login = 'checkweb'");
+foreach ($savedLogins as $const => $value) {
+	rt_const($db, $const, $value);
+}
+
+// Terms behind proposals: nothing chosen is a warning.
+$savedTerms = array('ITTABPDF_APPEND_PROPAL' => getDolGlobalString('ITTABPDF_APPEND_PROPAL'), 'MAIN_PDF_ADD_TERMSOFSALE_PROPAL' => getDolGlobalString('MAIN_PDF_ADD_TERMSOFSALE_PROPAL'));
+rt_const($db, 'ITTABPDF_APPEND_PROPAL', '');
+rt_const($db, 'MAIN_PDF_ADD_TERMSOFSALE_PROPAL', '0');
+$check('terms: no PDF behind proposals is a warning', $setupItem('terms')['state'] === 'warn', $setupItem('terms')['detail']);
+foreach ($savedTerms as $const => $value) {
+	rt_const($db, $const, $value);
+}
+
+// Ticks by hand: saved with date and user, unknown keys refused, undo.
+rt_const($db, WerkbankSetupCheck::DONE_CONST, '');
+$manual = $setup->manual();
+$check('steps by hand: website, tests and later, nothing ticked yet', array_keys($manual) === array('website', 'tests', 'later')
+	&& !array_filter(array_merge(...array_values($manual)), function ($step) {
+		return $step['done'] !== null || $step['help'] === '';
+	}));
+$check('an unknown step is refused', !$setup->mark('Bogus', true, $admin) && !$setup->done());
+$check('ticking saves date and user', $setup->mark('Label', true, $admin) && ($setup->done()['Label']['by'] ?? '') === 'admin'
+	&& ($setup->done()['Label']['at'] ?? 0) > dol_now() - 60, getDolGlobalString(WerkbankSetupCheck::DONE_CONST));
+$check('undo removes the tick, others stay', $setup->mark('Inquiry', true, $admin) && $setup->mark('Label', false, $admin)
+	&& array_keys($setup->done()) === array('Inquiry'), getDolGlobalString(WerkbankSetupCheck::DONE_CONST));
+rt_const($db, WerkbankSetupCheck::DONE_CONST, '');
+
 $failed = array_values(array_filter($checks, function ($entry) {
 	return !$entry['ok'];
 }));
