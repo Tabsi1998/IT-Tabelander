@@ -97,7 +97,9 @@ repository step `slots` prints the slot in use.
   the admin, placeholders until confirmed, the server computes the range of an
   inquiry; the same rule in `web/src/lib/estimate.js`),
   `withdrawals.py` (online withdrawal, section 13a FAGG: confirmation mail, owner notice, note at the offer),
-  `review_invites.py`, `mailer.py`, `mail_layout.py` (HTML + text of customer
+  `review_invites.py`, `google_reviews.py` (Google reviews every six hours,
+  only with the four `GOOGLE_BUSINESS_*` values in `.env`; new ones hidden and pending),
+  `mailer.py`, `mail_layout.py` (HTML + text of customer
   mails in the look of the Dolibarr module's mails: one style block for dark
   mode by class only, no tables; Du, so always "Liebe Grüße", never "Viele
   Grüße"), `website.py` (pages, redirects, SEO head, 404), `routers/`.

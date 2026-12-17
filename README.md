@@ -220,6 +220,16 @@ erscheint es auf der Website. Die Mail geht über den E-Mail-Versand der Website
 warten, verschickt und beantwortet sind; **Jetzt prüfen** schickt sofort statt
 erst beim nächsten 30-Minuten-Takt.
 
+### Google-Bewertungen automatisch holen
+
+Die Website kann neue Google-Bewertungen selbst holen, über die kostenlose
+Google-Business-Profile-Schnittstelle. Google muss den Zugang einmal auf Antrag
+freigeben. Ohne die Zugangswerte in `backend/.env` passiert nichts. Mit ihnen
+holt die Website alle sechs Stunden die neuesten Bewertungen. Sie landen unter
+**Bewertungen** mit „Wartet auf deine Freigabe“, erst **Freigeben** zeigt sie
+auf der Website. Antrag und Einrichtung in fünf Schritten:
+[docs/google-bewertungen.md](docs/google-bewertungen.md).
+
 ### Etikett für das Gerät
 
 Unter **Übersicht → Neueste Anfragen** gibt es bei jeder Anfrage **Etikett**
