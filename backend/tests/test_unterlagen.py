@@ -167,8 +167,8 @@ class TestRun:
         text = out.getvalue()
         assert "von Hand zuordnen" in text
         assert "„AGB für Unternehmer“ → Kategorie „Rechtstexte“" in text
-        assert "„Preisliste IT-Tabelander“ → Kategorie „Unterlagen“" in text
-        assert "„Preisliste IT-Tabelander“ → Kategorie „Rechtstexte“" not in text
+        assert "„Preisliste IT-Tabelander (alt, ersetzt durch Firmen- und Privatliste)“ → Kategorie „Unterlagen“" in text
+        assert "„Preisliste IT-Tabelander (alt, ersetzt durch Firmen- und Privatliste)“ → Kategorie „Rechtstexte“" not in text
 
     def test_a_second_run_updates_its_drafts_and_leaves_released_ones(self):
         docs = documents()
@@ -191,7 +191,7 @@ class TestRun:
         assert len(posts) == len(docs) - 3 and all("categories" not in str(body) for body in posts)
         text = out.getvalue()
         assert "agb-unternehmer: „AGB für Unternehmer“ (#1): freigegeben, bleibt unverändert" in text
-        assert "preisliste: „Preisliste IT-Tabelander“ (#3): unverändert" in text
+        assert "preisliste: „Preisliste IT-Tabelander (alt, ersetzt durch Firmen- und Privatliste)“ (#3): unverändert" in text
         assert "„AGB für Unternehmer“ → Kategorie" not in text
 
     def test_a_failed_write_is_reported_and_fails_the_run(self):
@@ -222,3 +222,72 @@ def test_open_points_fail_the_listing_while_there_are_some(tmp_path, capsys):
     write(tmp_path, "a.html", "<p>[BITTE PRÜFEN: Raum]</p>\n<p>Stand: 01.01.2026</p>")
     assert imp.main(["--offene-punkte", "--ordner", str(tmp_path)]) == 1
     assert "a.html (1)" in capsys.readouterr().out
+
+
+class DraftSource:
+    """Dolibarr with the module's drafts; any call but the list of drafts is a write."""
+
+    base = "https://dolibarr.test"
+
+    def __init__(self, drafts):
+        self.drafts = drafts
+        self.calls = []
+
+    def request(self, method, path, params=None, body=None):
+        self.calls.append((method, path))
+        return self.drafts
+
+
+class TestFetchDrafts:
+    """#206: drafts edited in Dolibarr come into the repository, read only."""
+
+    def test_a_draft_comes_into_its_file_and_dolibarr_is_only_read(self, tmp_path):
+        path = write(tmp_path, "test.html", "<p>Alt.</p>\n<p>Stand: 01.01.2026</p>\n")
+        api = DraftSource([{"slug": "test", "title": "Test neu", "text": "<p>Neu.</p>\r\n<p>Stand: 16.12.2026</p>"}])
+        out = io.StringIO()
+        assert imp.fetch_drafts(api, imp.load_documents(tmp_path), ["test"], dry_run=False, out=out) == 0
+        doc = imp.parse_document(path)
+        assert doc.title == "Test neu" and "<p>Neu.</p>" in doc.body and "Alt" not in doc.body
+        assert "Hinweis:" in path.read_text(encoding="utf-8")
+        assert "\r" not in path.read_text(encoding="utf-8")
+        assert api.calls == [("GET", "ittabelanderpdf/unterlagen-entwuerfe")]
+        # The import then sees nothing to change in Dolibarr.
+        steps = imp.plan_module(imp.load_documents(tmp_path), [{"slug": "test", "title": "Test neu",
+                                                                "text": "<p>Neu.</p>\n<p>Stand: 16.12.2026</p>"}])
+        assert [action for _doc, action, _draft in steps] == ["unchanged"]
+
+    def test_a_dry_run_leaves_the_file(self, tmp_path):
+        path = write(tmp_path, "test.html", "<p>Alt.</p>\n<p>Stand: 01.01.2026</p>\n")
+        before = path.read_text(encoding="utf-8")
+        api = DraftSource([{"slug": "test", "title": "Test", "text": "<p>Neu.</p>\n<p>Stand: 16.12.2026</p>"}])
+        out = io.StringIO()
+        assert imp.fetch_drafts(api, imp.load_documents(tmp_path), ["test"], dry_run=True, out=out) == 0
+        assert path.read_text(encoding="utf-8") == before and "würde übernommen" in out.getvalue()
+
+    def test_unknown_slugs_and_bad_drafts_fail(self, tmp_path):
+        write(tmp_path, "test.html", "<p>Alt.</p>\n<p>Stand: 01.01.2026</p>\n")
+        api = DraftSource([{"slug": "test", "title": "Test", "text": '<p style="color:red">Neu.</p>\n<p>Stand: 16.12.2026</p>'}])
+        out = io.StringIO()
+        assert imp.fetch_drafts(api, imp.load_documents(tmp_path), ["test", "gibtsnicht"], dry_run=False, out=out) == 1
+        assert "gibtsnicht: keine Datei" in out.getvalue() and "nicht erlaubt" in out.getvalue()
+
+
+def test_service_descriptions_name_no_prices():
+    """#206: prices come from the price list or the offer, never from the text."""
+    for slug in ("leistungsbeschreibung-betreuung-wartung", "leistungsbeschreibung-betreuung-wartung-privat"):
+        body = next(doc for doc in imp.load_documents() if doc.slug == slug).body
+        assert "__ITTAB_PREIS:" not in body, slug
+        assert not re.search(r"\d+,\d{2}\s*€|€\s*\d", body), slug
+
+
+def test_no_retired_product_refs_in_code_or_docs():
+    """#206: DL-WART-IT, DL-STD-DEV and DL-STD-WERK are retired in the ERP; only changelogs may name them."""
+    retired = re.compile(r"DL-(?:WART-IT|STD-DEV|STD-WERK)\b")
+    found = []
+    for folder in ("docs", "scripts", "backend/app", "dolibarr", "web/src"):
+        for path in (ROOT / folder).rglob("*"):
+            if path.is_file() and path.suffix in {".html", ".md", ".py", ".php", ".js", ".jsx", ".json", ".lang"} \
+                    and path.name != "CHANGELOG.md" and "node_modules" not in path.parts:
+                if retired.search(path.read_text(encoding="utf-8", errors="replace")):
+                    found.append(str(path.relative_to(ROOT)))
+    assert found == []

@@ -369,6 +369,91 @@ class WerkbankDoc
 		return $removed;
 	}
 
+	/**
+	 * Why a document cannot be deleted: public, or it is at a customer
+	 * (events of the per customer history, signatures given for it).
+	 *
+	 * @param object $doc Document
+	 * @return string[]   Translation keys, empty = may be deleted
+	 */
+	public function deleteBlockers($doc)
+	{
+		$why = array();
+		if ((int) $doc->public) {
+			$why[] = 'WerkbankDocDeletePublic';
+		}
+		$slug = "'".$this->db->escape((string) $doc->slug)."'";
+		$events = $this->rows("SELECT COUNT(*) AS found FROM ".MAIN_DB_PREFIX."ittabpdf_docevent WHERE slug = ".$slug." AND entity = ".((int) $doc->entity));
+		$signatures = $this->rows("SELECT COUNT(*) AS found FROM ".MAIN_DB_PREFIX."ittabpdf_signature AS s"
+			." INNER JOIN ".MAIN_DB_PREFIX."ittabpdf_docevent AS e ON e.rowid = s.fk_object WHERE s.kind = 'doc' AND e.slug = ".$slug);
+		if (($events && (int) $events[0]->found > 0) || ($signatures && (int) $signatures[0]->found > 0)) {
+			$why[] = 'WerkbankDocDeleteInUse';
+		}
+		return $why;
+	}
+
+	/**
+	 * Delete a document that no customer has: the record, its versions and
+	 * its rules. The archived PDFs stay in "Archiv" (retention); the current
+	 * PDF the module wrote leaves the Unterlagen folder and the default
+	 * attachments. The slug and the knowledge article are remembered, so
+	 * importKnowledge() does not bring it back.
+	 *
+	 * @param int  $id   Document
+	 * @param User $user User
+	 * @return int       1, -1 on error (error = translation key)
+	 */
+	public function delete($id, $user)
+	{
+		global $conf;
+		$doc = $this->get($id);
+		if (!$doc) {
+			$this->error = 'WerkbankDocUnknown';
+			return -1;
+		}
+		$why = $this->deleteBlockers($doc);
+		if ($why) {
+			$this->error = $why[0];
+			return -1;
+		}
+		$slug = "'".$this->db->escape((string) $doc->slug)."'";
+		$this->db->begin();
+		if (!$this->db->query("DELETE FROM ".MAIN_DB_PREFIX."ittabpdf_docrule WHERE slug = ".$slug." AND entity = ".((int) $doc->entity))
+			|| !$this->db->query("DELETE FROM ".MAIN_DB_PREFIX."ittabpdf_docversion WHERE fk_doc = ".((int) $doc->rowid))
+			|| !$this->db->query("DELETE FROM ".MAIN_DB_PREFIX."ittabpdf_doc WHERE rowid = ".((int) $doc->rowid)." AND entity = ".((int) $conf->entity))) {
+			$this->db->rollback();
+			return $this->fail();
+		}
+		$this->db->commit();
+		$this->removeBlank($doc, $user);
+		require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
+		$file = $doc->slug.'.pdf';
+		$resql = $this->db->query("SELECT name, value FROM ".MAIN_DB_PREFIX."const WHERE entity = ".((int) $doc->entity)
+			." AND (name LIKE 'ITTABPDF\\_DOCS\\_%' OR name LIKE 'ITTABPDF\\_APPEND\\_%') AND value LIKE '%".$this->db->escape($file)."%'");
+		while ($resql && ($row = $this->db->fetch_object($resql))) {
+			$names = array_values(array_filter(array_map('trim', explode(',', (string) $row->value)), function ($name) use ($file) {
+				return $name !== '' && $name !== $file;
+			}));
+			dolibarr_set_const($this->db, $row->name, implode(',', $names), 'chaine', 0, '', (int) $doc->entity);
+		}
+		$deleted = self::deleted();
+		$deleted[(string) $doc->slug] = (int) $doc->fk_km;
+		dolibarr_set_const($this->db, 'ITTABPDF_DOCS_DELETED', json_encode($deleted), 'chaine', 0, '', (int) $doc->entity);
+		$conf->global->ITTABPDF_DOCS_DELETED = json_encode($deleted);
+		return 1;
+	}
+
+	/**
+	 * Deleted documents: slug => knowledge article (0 = none).
+	 *
+	 * @return array<string,int>
+	 */
+	public static function deleted()
+	{
+		$list = json_decode(getDolGlobalString('ITTABPDF_DOCS_DELETED'), true);
+		return is_array($list) ? array_map('intval', $list) : array();
+	}
+
 	// ------------------------------------------------------------ from the knowledge base
 
 	/**
@@ -376,6 +461,7 @@ class WerkbankDoc
 	 * company documents (default "Rechtstexte", "Unterlagen") that are not
 	 * here yet. Released articles become version 1 with the article's last
 	 * change as "Stand"; drafts stay drafts. The articles are not touched.
+	 * Documents deleted here (by slug or article) are left out.
 	 *
 	 * @param User $user User
 	 * @return int       Documents taken over, -1 on error
@@ -388,7 +474,12 @@ class WerkbankDoc
 		$unterlagen = new WerkbankUnterlagen($this->db);
 		$categories = $unterlagen->categories();
 		$taken = 0;
+		// Deleted here on purpose: their article does not come back.
+		$deleted = self::deleted();
 		foreach ($unterlagen->knowledgeArticles() as $article) {
+			if (isset($deleted[$article['slug']]) || in_array((int) $article['id'], $deleted, true)) {
+				continue;
+			}
 			if ($this->rows("SELECT rowid FROM ".MAIN_DB_PREFIX."ittabpdf_doc WHERE fk_km = ".((int) $article['id']))) {
 				continue;
 			}

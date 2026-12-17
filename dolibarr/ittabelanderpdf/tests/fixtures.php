@@ -249,7 +249,7 @@ if ($stage === 'setup') {
 	$p['mat'] = rt_product($db, $admin, 'MATERIAL', 'Samsung SSD 990 PRO, 1 TB NVMe', 124.90, 'Modell MZ-V9P1T0BW, PCIe 4.0', 'P', 0);
 	$p['win'] = rt_product($db, $admin, 'DL-PC-WIN', 'Windows-Neuinstallation inkl. Treiber und Updates', 69.90, 'Neuinstallation, aktuelle Treiber und Updates, Grundeinrichtung (Benutzerkonto, Browser, Sicherheit). Windows-Lizenz nicht enthalten.');
 	$p['daten'] = rt_product($db, $admin, 'DL-PC-DATEN', 'Datenübernahme vom Altgerät', 49.90, 'Sicherung und Übertragung der persönlichen Daten auf das neu installierte System.');
-	$p['std'] = rt_product($db, $admin, 'DL-STD-WERK', 'Werkstattstunde (Hardware, Controller)', 45.00, 'Arbeitszeit, die nicht in einer Pauschale enthalten ist.', 'H');
+	$p['std'] = rt_product($db, $admin, 'DL-STD-BASIS', 'Stundensatz Basis (Hardware, Controller)', 45.00, 'Arbeitszeit, die nicht in einer Pauschale enthalten ist.', 'H');
 	$p['km'] = rt_product($db, $admin, 'DL-ANFAHRT-KM', 'Kilometergeld je weiterem km', 0.50, '', 'KM');
 	$p['akku'] = rt_product($db, $admin, 'DL-PS5-AKKU', 'Akkuwechsel PS5 Controller inkl. Funktionstest', 24.90, 'Austausch des Controller-Akkus inkl. Öffnen, Zusammenbau, Lade- und Funktionstest.');
 	$p['akkumat'] = rt_product($db, $admin, 'MAT-PS5-AKKU-2600', 'Akku-Upgrade PS5 DualSense – 2600 mAh', 29.90, '', 'P', 0);

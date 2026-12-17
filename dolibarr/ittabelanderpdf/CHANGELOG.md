@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.3.0] - 2026-12-16
+
+Price model 2027 (#206).
+
+- Documents can be deleted: "Löschen" on the card (right "Unterlagen bearbeiten und freigeben", with a confirmation). Only when the document is not public and no customer has it (no sent, confirmed or signed entry, no signature); otherwise a note and nothing is deleted. The record, its versions and its rules go; the archived PDFs stay in `Archiv` (retention), the current PDF the module wrote leaves the folder and the default attachments.
+- A deleted document is remembered (`ITTABPDF_DOCS_DELETED`, slug and knowledge article): the takeover from the knowledge base does not bring it back. The dialog says when the document came from an article, which stays.
+- System check "Preis-Platzhalter": a warning when a document (draft or released version) has `__ITTAB_PREIS:<REF>__` for a product that does not exist or is not for sale.
+- Sample data and the offer draft use the hourly rate `DL-STD-BASIS` instead of the retired `DL-STD-WERK`.
+
 ## [2.2.0] - 2026-12-16
 
 Price list per price segment (#205), building on the price list of #155.
