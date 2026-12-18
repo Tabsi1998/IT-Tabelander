@@ -809,37 +809,72 @@ zeigt die Website den Link „Kundenbereich“ im Kopf und im Fuß.
 ### Dolibarr von außen unsichtbar machen
 
 Mit dem Kundenbereich braucht kein Kunde mehr die Dolibarr-Oberfläche. Die
-Anmeldeseite von Dolibarr sollte deshalb von außen nicht mehr erreichbar sein.
-Die Website braucht nur die Schnittstelle unter `/api/`.
+Anmeldeseite von Dolibarr sollte deshalb von außen nicht mehr erreichbar sein
+(Issue #67). Kostet nichts: Es reicht eine Zugriffsliste im Reverse Proxy.
+
+**Was von außen erreichbar bleiben muss** (Stand Dezember 2026):
+
+| Adresse auf erp.tabelander.co.at | Wer braucht sie | Von außen? |
+| --- | --- | --- |
+| `/custom/ittabelanderpdf/public/maillogo.php` | Logo in **jeder** Kunden-Mail (Dolibarr-Modul und Website), auch in schon verschickten | **ja**, ohne Anmeldung |
+| `/api/` | nur der Website-Server | nein, wenn die Website Dolibarr intern anspricht (Schritt 1) |
+| alles andere (Anmeldung, Oberfläche) | nur du | nein, nur Heimnetz oder VPN |
+
+Sonst lädt nichts von außen etwas aus Dolibarr: Die Website zeigt keine Bilder
+aus Dolibarr (Content-Security-Policy `img-src 'self'`), PDFs und Unterlagen
+holt der Website-Server über die Schnittstelle. Die Knöpfe „Ticket in
+Dolibarr öffnen“ und „Unterlagen in Dolibarr öffnen“ in den Hinweis-Mails an
+dich gehen danach nur noch zu Hause oder über VPN.
 
 **Mit dem Nginx Proxy Manager** (it.tabelander.co.at und erp.tabelander.co.at
 laufen über denselben Proxy, der sich als „openresty“ meldet – das ist typisch
 für den Nginx Proxy Manager):
 
-1. Die Website spricht Dolibarr intern an: im Admin unter **Dolibarr →
-   Verbindung** als Adresse die interne Adresse von Dolibarr eintragen, z. B.
-   `http://192.168.1.20:8080` (IP und Port im Heimnetz) oder den Namen des
-   Containers, wenn beide im selben Docker-Netz laufen. **Verbindung prüfen**
-   muss grün sein, **bevor** du Schritt 3 machst.
-2. Im Nginx Proxy Manager **Access Lists → Add Access List**: Name z. B.
-   „Nur intern“; im Reiter **Access** je eine Regel **allow** für dein
-   Heimnetz (z. B. `192.168.1.0/24`) und – falls vorhanden – dein VPN-Netz,
-   als letzte Regel **deny** `all`. Keine Benutzer im Reiter Authorization.
-   Speichern.
-3. **Hosts → Proxy Hosts →** erp.tabelander.co.at **→ Edit →** bei **Access
-   List** „Nur intern“ wählen, Speichern.
-4. Prüfen wie unten beschrieben. Von unterwegs kommst du dann nur noch über
-   ein VPN an Dolibarr (z. B. WireGuard auf dem Router oder Tailscale).
+1. **Website spricht Dolibarr intern an.** Im Nginx Proxy Manager bei
+   erp.tabelander.co.at nachsehen, wohin er weiterleitet (**Forward
+   Hostname / IP** und **Forward Port**, z. B. `192.168.1.20` und `8080`).
+   Genau diese Adresse im Admin der Website unter **Dolibarr → Verbindung**
+   eintragen, z. B. `http://192.168.1.20:8080` (nur Super-Admins dürfen das).
+   **Verbindung prüfen** muss grün sein, **bevor** du weitermachst. Die
+   bisherige Adresse vorher notieren, sie ist die Rücknahme.
+2. **Access Lists → Add Access List**: Name „Nur intern“, im Reiter
+   **Access** je eine Regel **allow** für dein Heimnetz (z. B.
+   `192.168.1.0/24`) und – falls vorhanden – dein VPN-Netz, als letzte Regel
+   **deny** `all`. Keine Benutzer im Reiter Authorization. Speichern.
+3. **Hosts → Proxy Hosts →** erp.tabelander.co.at **→ Edit**: im Reiter
+   **Details** bei **Access List** „Nur intern“ wählen; im Reiter **Advanced**
+   diese Zeilen einfügen, damit das Mail-Logo öffentlich bleibt. Speichern.
+
+   ```nginx
+   # Mail-Logo bleibt öffentlich (Issue #67), alles andere nur intern
+   location = /custom/ittabelanderpdf/public/maillogo.php {
+       include conf.d/include/proxy.conf;
+   }
+   ```
+
+4. Prüfen wie unten beschrieben.
+
+Von unterwegs kommst du dann nur über ein VPN an Dolibarr, gratis z. B.
+WireGuard im Router (FRITZ!Box: Internet → Freigaben → VPN (WireGuard)) oder
+Tailscale (kostenlos für den Privatgebrauch). Dessen Netz (Tailscale:
+`100.64.0.0/10`) in die Zugriffsliste aufnehmen.
+
+**Rücknahme:** bei erp.tabelander.co.at **Access List** wieder auf „Publicly
+Accessible“, die Zeilen im Reiter **Advanced** löschen, Speichern. Die
+interne Adresse aus Schritt 1 darf bleiben; zurück geht es mit der notierten
+alten Adresse.
 
 **Andere Reverse Proxys** – drei Wege, vom einfachsten zum sichersten:
 
 1. **Nur aus dem Heimnetz oder über VPN** (z. B. WireGuard oder Tailscale auf
-   dem Server): Dolibarr erlaubt nur Adressen aus diesen Netzen.
-2. **Zugriffsliste im Reverse Proxy:** alles außer `/api/` nur für deine
-   Netze, `/api/` nur für den Website-Server.
+   dem Server): Dolibarr erlaubt nur Adressen aus diesen Netzen, das Mail-Logo
+   ausgenommen.
+2. **Zugriffsliste im Reverse Proxy:** alles außer dem Mail-Logo nur für
+   deine Netze; `/api/` zusätzlich für den Website-Server, falls er Dolibarr
+   nicht intern erreicht.
 3. **Website und Dolibarr auf demselben Server:** Unter `/admin/dolibarr` als
    Adresse die interne Adresse eintragen (z. B. `http://127.0.0.1:8080`) und
-   den öffentlichen Zugang zu Dolibarr ganz sperren.
+   den öffentlichen Zugang zu Dolibarr bis auf das Mail-Logo sperren.
 
 Nginx, im `server`-Block von `erp.tabelander.co.at` (Adressen anpassen):
 
@@ -851,8 +886,13 @@ location / {
     # ... die bisherigen Zeilen (proxy_pass bzw. fastcgi_pass)
 }
 location /api/ {
-    allow 203.0.113.10;     # öffentliche Adresse des Website-Servers
+    allow 192.168.1.0/24;   # Heimnetz (Website-Server intern)
+    allow 203.0.113.10;     # öffentliche Adresse des Website-Servers, nur falls nicht intern
     deny all;
+    # ... die bisherigen Zeilen
+}
+location = /custom/ittabelanderpdf/public/maillogo.php {
+    # öffentlich: Logo der Kunden-Mails
     # ... die bisherigen Zeilen
 }
 ```
@@ -864,14 +904,29 @@ Apache, im `VirtualHost` von `erp.tabelander.co.at`:
     Require ip 10.8.0.0/24 192.168.1.0/24
 </Location>
 <Location "/api/">
-    Require ip 203.0.113.10
+    Require ip 192.168.1.0/24 203.0.113.10
+</Location>
+<Location "/custom/ittabelanderpdf/public/maillogo.php">
+    Require all granted
 </Location>
 ```
 
-Danach prüfen: Mit dem Handy **ohne WLAN** `https://erp.tabelander.co.at`
-öffnen – es muss „Forbidden“ kommen. Im Admin unter **Dolibarr → Verbindung
-prüfen** muss es weiter grün sein, und eine Test-Anfrage muss als Ticket
-ankommen.
+Die Adresse `dolibarr_main_url_root` in Dolibarrs `conf.php` bleibt
+`https://erp.tabelander.co.at`: Daraus baut das Modul die Logo-Adresse.
+Wer das Logo lieber von der Website liefert: im Modul `ITTABPDF_MAIL_LOGO_URL`
+setzen (siehe Modul-README); die Mails der Website und schon verschickte Mails
+zeigen aber weiter auf `maillogo.php`.
+
+Danach prüfen:
+
+1. Mit dem Handy **ohne WLAN** `https://erp.tabelander.co.at` öffnen – es muss
+   „403 Forbidden“ kommen.
+2. Ebenso ohne WLAN
+   `https://erp.tabelander.co.at/custom/ittabelanderpdf/public/maillogo.php`
+   öffnen – das Logo muss erscheinen.
+3. Im Admin unter **Dolibarr → Verbindung prüfen**: weiter grün; eine
+   Test-Anfrage über das Kontaktformular muss als Ticket ankommen, und im
+   Kundenbereich müssen Angebote und Rechnungen samt PDF laden.
 
 ### Automatisch in `backend/.env`
 
